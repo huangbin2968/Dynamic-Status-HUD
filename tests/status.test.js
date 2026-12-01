@@ -504,3 +504,14 @@ test("host capability detection tolerates missing or throwing experimental APIs"
     const host = { __TAURITAVERN__: { api: { chatSurface: { isManagedOwnershipRequired: () => { throw new Error("not ready"); } } } } };
     assert.equal(detectHostCapabilities({}, host).managedChatSurface, true);
 });
+
+
+import { isRelevantChatMutation } from "../src/host-compat.js";
+test("virtualized chat observer detects message content and mesid changes", () => {
+    const message = { nodeType: 1, matches: selector => selector === ".mes", closest: () => null, querySelector: () => null };
+    const child = { nodeType: 1, matches: () => false, closest: selector => selector === ".mes" ? message : null, querySelector: () => null };
+    assert.equal(isRelevantChatMutation({ type: "attributes", attributeName: "mesid", target: message }), true);
+    assert.equal(isRelevantChatMutation({ type: "childList", target: child, addedNodes: [], removedNodes: [] }), true);
+    assert.equal(isRelevantChatMutation({ type: "childList", target: { closest: () => null }, addedNodes: [message], removedNodes: [] }), true);
+    assert.equal(isRelevantChatMutation({ type: "childList", target: { closest: () => null }, addedNodes: [], removedNodes: [] }), false);
+});
