@@ -257,7 +257,7 @@ function openHistory(root, actions) {
     }
     const typeFilter = element("select", "dsh-setting-select");
     typeFilter.setAttribute("aria-label", "按事件类型筛选历史");
-    for (const [value, label] of [["", "全部事件"], ["status-update", "状态更新"], ["character-created", "角色创建"], ["character-edited", "角色编辑"], ["character-removed", "角色移除"], ["backup-restored", "备份恢复"], ["legacy-state-migrated", "旧数据迁移"]]) {
+    for (const [value, label] of [["", "全部事件"], ["status-update", "状态更新"], ["status-reconciled", "消息编辑 / 删除回滚"], ["character-created", "角色创建"], ["character-edited", "角色编辑"], ["character-removed", "角色移除"], ["backup-restored", "备份恢复"], ["legacy-state-migrated", "旧数据迁移"]]) {
         const option = element("option", "", label);
         option.value = value;
         typeFilter.append(option);
@@ -272,6 +272,7 @@ function openHistory(root, actions) {
     const list = element("div", "dsh-history-list");
     const labels = {
         "status-update": "状态更新",
+        "status-reconciled": "消息编辑 / 删除回滚",
         "character-created": "角色创建",
         "character-removed": "角色移除",
         "character-edited": "角色编辑",
@@ -284,10 +285,11 @@ function openHistory(root, actions) {
         const selectedType = typeFilter.value;
         const query = search.value.trim().toLocaleLowerCase();
         const filtered = [...history].reverse().filter(item => {
-            if (selectedCharacter && item.characterId !== selectedCharacter) return false;
+            if (selectedCharacter && item.characterId !== selectedCharacter && !(Array.isArray(item.changes) && item.changes.some(change => change.characterId === selectedCharacter))) return false;
             if (selectedType && item.type !== selectedType) return false;
             if (query) {
-                const haystack = [item.name, item.characterId, item.messageId, item.type, labels[item.type], item.source]
+                const changeText = Array.isArray(item.changes) ? item.changes.flatMap(change => [change.name, change.characterId, change.kind, ...(change.fields || [])]).join(" ") : "";
+                const haystack = [item.name, item.characterId, item.messageId, item.type, labels[item.type], item.source, changeText]
                     .filter(Boolean).join(" ").toLocaleLowerCase();
                 if (!haystack.includes(query)) return false;
             }
@@ -310,7 +312,17 @@ function openHistory(root, actions) {
             row.append(top);
             const detail = item.name || item.characterId || (Number.isInteger(item.messageIndex) ? "消息 #" + (item.messageIndex + 1) : "");
             if (detail) row.append(element("div", "dsh-history-detail", detail));
-            if (item.type === "status-update" && item.messageId) row.append(element("div", "dsh-history-detail", "消息 ID：" + item.messageId));
+            if (item.messageId) row.append(element("div", "dsh-history-detail", "消息 ID：" + item.messageId));
+            if (Array.isArray(item.changes)) {
+                const changes = element("div", "dsh-history-changes");
+                for (const change of item.changes) {
+                    const kind = change.kind === "added" ? "新增角色" : change.kind === "removed" ? "移除角色" : "更新字段";
+                    const line = element("div", "dsh-history-change", (change.name || change.characterId) + " · " + kind);
+                    if (change.fields?.length) line.append(element("small", "dsh-history-change-fields", change.fields.join("、")));
+                    changes.append(line);
+                }
+                if (changes.childElementCount) row.append(changes);
+            }
             list.append(row);
         }
     };

@@ -380,3 +380,7 @@
 
 #dynamic-status-hud .dsh-lock-bulk-tools { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
 #dynamic-status-hud .dsh-lock-bulk-tools .dsh-action { flex:1 1 110px; }
+
+#dynamic-status-hud .dsh-history-changes { display:flex; flex-direction:column; gap:5px; margin-top:8px; }
+#dynamic-status-hud .dsh-history-change { padding:6px 8px; border-left:2px solid rgba(216,182,106,.65); background:rgba(216,182,106,.06); color:#d8c9a8; font-size:11px; }
+#dynamic-status-hud .dsh-history-change-fields { display:block; margin-top:3px; color:#a99b80; overflow-wrap:anywhere; }

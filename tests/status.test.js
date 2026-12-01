@@ -409,7 +409,7 @@ test("status history records character removal after message deletion replay", (
         { payload: second, metadata: { messageId: "m2", messageIndex: 1 } }
     ]);
     store.rebuild([{ payload: first, metadata: { messageId: "m1", messageIndex: 0 } }]);
-    const events = store.getState().history.filter(item => item.type === "status-update");
+    const events = store.getState().history.filter(item => item.type === "status-reconciled");
     assert.ok(events.some(item => item.changes.some(change => change.characterId === "lilith" && change.kind === "removed")));
 });
 
@@ -422,4 +422,14 @@ test("status change details survive backup export and import", () => {
     assert.ok(event);
     assert.ok(Array.isArray(event.changes));
     assert.equal(event.changes[0].kind, "added");
+});
+
+test("rebuild does not add duplicate reconciliation records when state is unchanged", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    const payload = { v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "保持不变" }] };
+    const entries = [{ payload, metadata: { messageId: "m1", messageIndex: 0 } }];
+    store.rebuild(entries);
+    const count = store.getState().history.filter(item => item.type === "status-reconciled").length;
+    store.rebuild(entries);
+    assert.equal(store.getState().history.filter(item => item.type === "status-reconciled").length, count);
 });

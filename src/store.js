@@ -3,7 +3,7 @@ const HISTORY_LIMIT = 2000;
 const SNAPSHOT_LIMIT = 20;
 const MAX_AVATAR_DATA_LENGTH = 2_000_000;
 const MAX_BACKUP_LENGTH = 5_000_000;
-const HISTORY_TYPES = new Set(["status-update", "character-created", "character-removed", "character-edited", "backup-restored", "legacy-state-migrated"]);
+const HISTORY_TYPES = new Set(["status-update", "status-reconciled", "character-created", "character-removed", "character-edited", "backup-restored", "legacy-state-migrated"]);
 const CHARACTER_TEXT_KEYS = ["name", "identity", "thought", "appearance", "location", "mood", "relationship"];
 const THEMES = new Set(["black-gold", "moon-blue", "violet"]);
 
@@ -185,13 +185,22 @@ export function createStatusStore(extensionId) {
             return ok;
         },
         rebuild(entries) {
+            const previousCharacters = clone(state.characters);
             const userOverrides = clone(state.userOverrides || emptyOverrides());
             const userHistory = state.history.filter(item => item.source === "user" || item.type === "backup-restored");
             state = { ...emptyState(chatKey), userOverrides };
             for (const entry of entries) applyInternal(entry.payload, entry.metadata, true);
             state.history.push(...userHistory);
-            if (state.history.length > HISTORY_LIMIT) state.history.splice(0, state.history.length - HISTORY_LIMIT);
             applyOverrides();
+            const reconciliationChanges = getCharacterDiffs(previousCharacters, state.characters);
+            if (previousCharacters.length && reconciliationChanges.length) {
+                record("status-reconciled", {
+                    source: "system",
+                    changes: reconciliationChanges,
+                    messageCount: Array.isArray(entries) ? entries.length : 0
+                });
+            }
+            if (state.history.length > HISTORY_LIMIT) state.history.splice(0, state.history.length - HISTORY_LIMIT);
             persist();
             return clone(state);
         },
