@@ -146,3 +146,20 @@ test("backup import sanitizes overrides and restores valid data", () => {
     assert.equal(store.getState().characters[0].thought, "已验证");
     assert.equal(store.getState().characters[0].unexpected, undefined);
 });
+
+test("status payload themes persist across rebuild and backup restore", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    store.apply({ v: 1, theme: "moon-blue", characters: [{ id: "moon", name: "月影" }] });
+    assert.equal(store.getState().theme, "moon-blue");
+    const backup = store.exportBackup();
+    store.clear();
+    assert.equal(store.importBackup(backup), true);
+    assert.equal(store.getState().theme, "moon-blue");
+});
+test("user can edit extensible custom fields and invalid fields are rejected", () => {
+    memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+    assert.equal(store.updateCharacter("ilya", { fields: [{ label: "契约", value: "已缔结" }] }), true);
+    assert.deepEqual(store.getState().characters[0].fields, [{ label: "契约", value: "已缔结" }]);
+    assert.equal(store.updateCharacter("ilya", { fields: [{ label: "", value: "bad" }] }), true);
+    assert.deepEqual(store.getState().characters[0].fields, [{ label: "契约", value: "已缔结" }]);
+});

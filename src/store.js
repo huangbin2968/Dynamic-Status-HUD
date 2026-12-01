@@ -5,6 +5,7 @@ const MAX_AVATAR_DATA_LENGTH = 2_000_000;
 const MAX_BACKUP_LENGTH = 5_000_000;
 const HISTORY_TYPES = new Set(["status-update", "character-created", "character-removed", "character-edited", "backup-restored", "legacy-state-migrated"]);
 const CHARACTER_TEXT_KEYS = ["name", "identity", "thought", "appearance", "location", "mood", "relationship"];
+const THEMES = new Set(["black-gold", "moon-blue", "violet"]);
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function emptyOverrides() { return { edits: {}, removed: [], added: {} }; }
@@ -24,7 +25,9 @@ function normalizeCharacter(input) {
     for (const key of ["identity", "thought", "appearance", "location", "mood", "relationship"]) {
         if (typeof input[key] === "string") character[key] = input[key];
     }
-    if (Array.isArray(input.fields)) character.fields = input.fields.filter(x => x && typeof x.label === "string" && typeof x.value === "string").map(x => ({ label: x.label, value: x.value }));
+    if (Array.isArray(input.fields)) character.fields = input.fields
+        .filter(x => x && typeof x.label === "string" && typeof x.value === "string" && x.label.trim() && x.label.length <= 100 && x.value.length <= 4000)
+        .slice(0, 100).map(x => ({ label: x.label.trim(), value: x.value }));
     if (Array.isArray(input.aliases)) character.aliases = input.aliases.filter(x => typeof x === "string");
     if (validAvatar(input.avatar)) character.avatar = input.avatar;
     if (typeof input.avatarLocked === "boolean") character.avatarLocked = input.avatarLocked;
@@ -98,7 +101,7 @@ export function createStatusStore(extensionId) {
             }
         }
         applyOverrides();
-        if (payload.theme === "black-gold") state.theme = payload.theme;
+        if (THEMES.has(payload.theme)) state.theme = payload.theme;
         state.updatedAt = new Date().toISOString();
         if (shouldRecord) record("status-update", { messageId: metadata.messageId ?? null, messageIndex: metadata.messageIndex ?? null });
         return true;
@@ -159,9 +162,12 @@ export function createStatusStore(extensionId) {
         updateCharacter(id, patch, source = "user") {
             const target = state.characters.find(item => item.id === id);
             if (!target || !patch || typeof patch !== "object") return false;
-            const allowed = ["name", "identity", "thought", "appearance", "location", "mood", "relationship"];
+            const allowed = [...CHARACTER_TEXT_KEYS, "fields"];
             const clean = {};
-            for (const key of allowed) if (typeof patch[key] === "string") clean[key] = patch[key];
+            for (const key of CHARACTER_TEXT_KEYS) if (typeof patch[key] === "string" && patch[key].length <= 12000) clean[key] = patch[key];
+            if (Array.isArray(patch.fields) && patch.fields.length <= 100 && patch.fields.every(field => field && typeof field.label === "string" && typeof field.value === "string" && field.label.trim() && field.label.length <= 100 && field.value.length <= 4000)) {
+                clean.fields = patch.fields.map(field => ({ label: field.label.trim(), value: field.value }));
+            }
             if (typeof patch.avatar === "string" && (patch.avatar === "" || validAvatar(patch.avatar))) clean.avatar = patch.avatar;
             if (typeof patch.avatarLocked === "boolean") clean.avatarLocked = patch.avatarLocked;
             Object.assign(target, clean);
@@ -275,7 +281,7 @@ export function createStatusStore(extensionId) {
                     if (character && character.id === id && !ids.has(id)) added[id] = character;
                 }
             }
-            const theme = incoming.theme === "black-gold" ? "black-gold" : "black-gold";
+            const theme = THEMES.has(incoming.theme) ? incoming.theme : "black-gold";
             state = { ...emptyState(chatKey), v: STORAGE_VERSION, chatKey, theme, characters, history, userOverrides: { edits, removed, added },
                 updatedAt: typeof incoming.updatedAt === "string" && !Number.isNaN(Date.parse(incoming.updatedAt)) ? incoming.updatedAt : null };
             applyOverrides();
