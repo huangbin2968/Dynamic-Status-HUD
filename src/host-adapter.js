@@ -16,3 +16,16 @@ export function resolveBoundGroupAvatar(character, context) {
  const member = getActiveGroupMembers(context).find(item => item.id === character.hostMemberId.trim());
  return member?.avatarUrl || null;
 }
+
+/** Report the health of a saved group-member binding without mutating it. */
+export function getGroupBindingStatus(character, characters, context) {
+    const groupId = context?.groupId ?? context?.group_id;
+    if (groupId === undefined || groupId === null || groupId === "") return null;
+    if (!character?.hostMemberId) return { state: "unbound", label: "未绑定群聊成员" };
+    const duplicates = (Array.isArray(characters) ? characters : [])
+        .filter(item => item.id !== character.id && item.hostMemberId === character.hostMemberId);
+    if (duplicates.length) return { state: "conflict", label: "成员绑定冲突" };
+    const member = getActiveGroupMembers(context).find(item => item.id === character.hostMemberId);
+    if (!member) return { state: "missing", label: "绑定成员已不在当前群聊" };
+    return { state: "bound", label: "已绑定：" + member.name, member };
+}

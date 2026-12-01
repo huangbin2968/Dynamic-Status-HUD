@@ -1,7 +1,7 @@
 import { eventSource, event_types } from "../../../../scripts/events.js";
 import { getContext } from "../../../../scripts/extensions.js";
 import { parseStatusPayload } from "./src/parser.js";
-import { getActiveGroupMembers, resolveBoundGroupAvatar } from "./src/host-adapter.js";
+import { getActiveGroupMembers, getGroupBindingStatus, resolveBoundGroupAvatar } from "./src/host-adapter.js";
 import { createStatusStore } from "./src/store.js";
 import { mountHud, renderHud, renderInlineStatus } from "./src/renderer.js";
 
@@ -77,6 +77,12 @@ function getActions() {
             return ok;
         },
         onGroupMembers() { return getActiveGroupMembers(getContext()); },
+        onGroupBindingStatus(character) { return getGroupBindingStatus(character, store.getState().characters, getContext()); },
+        onClearGroupBinding(character) {
+            const ok = store.updateCharacter(character.id, { hostMemberId: "" }, "user");
+            if (ok) refreshHud();
+            return ok;
+        },
         onEdit(character) {
             const thought = window.prompt("角色想法", character.thought || "");
             if (thought === null) return;

@@ -265,3 +265,16 @@ test("group adapter ignores malformed member entries and encodes avatar URL", as
  assert.equal(members.length, 1);
  assert.equal(members[0].avatarUrl, "/characters/space%20name.png");
 });
+
+
+import { getGroupBindingStatus } from "../src/host-adapter.js";
+test("group binding health reports unbound, bound, missing and duplicate states", () => {
+    const context = { groupId: "g", groups: [{ id: "g", members: ["ilya.png"] }], characters: [{ avatar: "ilya.png", name: "伊莉雅" }] };
+    const character = { id: "a", name: "伊莉雅" };
+    assert.equal(getGroupBindingStatus(character, [character], context).state, "unbound");
+    assert.equal(getGroupBindingStatus({ ...character, hostMemberId: "ilya.png" }, [character], context).state, "bound");
+    assert.equal(getGroupBindingStatus({ ...character, hostMemberId: "gone.png" }, [character], context).state, "missing");
+    const duplicate = { id: "b", hostMemberId: "ilya.png" };
+    assert.equal(getGroupBindingStatus({ ...character, hostMemberId: "ilya.png" }, [character, duplicate], context).state, "conflict");
+    assert.equal(getGroupBindingStatus(character, [character], {}), null);
+});

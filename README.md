@@ -16,7 +16,7 @@ A black-and-gold, multi-character dynamic status HUD extension for TauriTavern /
 - Right-side tab drawer with a black-and-gold visual theme.
 - Remember drawer visibility and each character card's expanded state.
 - Upload, replace, lock, and clear character avatars.
-- Select a current SillyTavern group member from the character editor, preview its avatar, or manually enter the member avatar filename; duplicate bindings are blocked.
+- Select a current SillyTavern group member from the character editor, preview its avatar, or manually enter the member avatar filename; cards show binding health and offer recovery for missing or conflicting bindings.
 - Use the host character avatar when the active roleplay character name matches.
 - Browse per-chat event history in a dedicated dialog with character/type filters and text search.
 - Configure inline rendering, automatic snapshot intervals, and three synchronized themes.

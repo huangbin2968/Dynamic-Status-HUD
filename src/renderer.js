@@ -107,6 +107,16 @@ function renderCharacter(root, character, actions, chatKey) {
     const title = element("div", "dsh-character-title");
     title.append(element("h3", "dsh-name", character.name));
     if (character.identity) title.append(element("p", "dsh-identity", character.identity));
+    const bindingStatus = actions.onGroupBindingStatus?.(character);
+    if (bindingStatus) {
+        title.append(element("div", "dsh-binding-status is-" + bindingStatus.state, bindingStatus.label));
+        if (bindingStatus.state === "missing" || bindingStatus.state === "conflict") {
+            const clearBinding = element("button", "dsh-action dsh-binding-clear", "解除绑定");
+            clearBinding.type = "button";
+            clearBinding.addEventListener("click", () => actions.onClearGroupBinding?.(character));
+            title.append(clearBinding);
+        }
+    }
     identity.append(title);
     heading.append(identity);
     const controls = element("div", "dsh-card-controls");
