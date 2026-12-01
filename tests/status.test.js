@@ -433,3 +433,29 @@ test("rebuild does not add duplicate reconciliation records when state is unchan
     store.rebuild(entries);
     assert.equal(store.getState().history.filter(item => item.type === "status-reconciled").length, count);
 });
+
+test("custom fields can be locked individually without freezing other fields", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    const initial = { v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "原想法", fields: [
+        { label: "好感度", value: "50" }, { label: "体力", value: "80" }
+    ] }] };
+    store.apply(initial);
+    assert.equal(store.setFieldLock("ilya", "field:好感度", true), true);
+    store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "新想法", fields: [
+        { label: "好感度", value: "99" }, { label: "体力", value: "40" }
+    ] }] });
+    const character = store.getState().characters[0];
+    assert.equal(character.fields.find(field => field.label === "好感度").value, "50");
+    assert.equal(character.fields.find(field => field.label === "体力").value, "40");
+    assert.equal(character.thought, "新想法");
+});
+
+test("status history stores before and after values for changed fields", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "雨中等待" }] }, { messageId: "m1", messageIndex: 0 });
+    store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "露出笑容" }] }, { messageId: "m2", messageIndex: 1 });
+    const event = store.getState().history.find(item => item.type === "status-update" && item.messageId === "m2");
+    const diff = event.changes[0].fieldChanges.find(item => item.key === "thought");
+    assert.equal(diff.before, "雨中等待");
+    assert.equal(diff.after, "露出笑容");
+});

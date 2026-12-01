@@ -40,7 +40,7 @@ function openCharacterEditor(root, character, actions) {
     const bulkLockTools = element("div", "dsh-lock-bulk-tools");
     const lockAll = element("button", "dsh-action", "全部锁定"); lockAll.type = "button";
     const unlockAll = element("button", "dsh-action", "全部解锁"); unlockAll.type = "button";
-    const syncLockControls = locked => { for (const checkbox of Object.values(lockControls)) checkbox.checked = locked; };
+    const syncLockControls = locked => { for (const checkbox of Object.values(lockControls)) checkbox.checked = locked; for (const row of fieldsList.children) if (row._dshLock) row._dshLock.checked = locked; };
     lockAll.addEventListener("click", () => syncLockControls(true));
     unlockAll.addEventListener("click", () => syncLockControls(false));
     bulkLockTools.append(lockAll, unlockAll);
@@ -86,8 +86,12 @@ function openCharacterEditor(root, character, actions) {
         const row = element("div", "dsh-editor-field-row");
         const label = element("input", "dsh-editor-input"); label.type = "text"; label.placeholder = "字段名称"; label.maxLength = 100; label.value = typeof field.label === "string" ? field.label : "";
         const value = element("textarea", "dsh-editor-input"); value.placeholder = "字段内容"; value.rows = 2; value.value = typeof field.value === "string" ? field.value : "";
+        const lockLabel = element("label", "dsh-custom-field-lock");
+        const lock = element("input"); lock.type = "checkbox";
+        lock.checked = fieldLocks["field:" + label.value] === true;
+        lockLabel.append(lock, element("span", "", "锁定"));
         const remove = element("button", "dsh-action dsh-danger", "删除"); remove.type = "button"; remove.addEventListener("click", () => row.remove());
-        row.append(label, value, remove); row._dshLabel = label; row._dshValue = value; fieldsList.append(row);
+        row.append(label, value, lockLabel, remove); row._dshLabel = label; row._dshValue = value; row._dshLock = lock; fieldsList.append(row);
     };
     for (const field of (Array.isArray(character.fields) ? character.fields : [])) addField(field);
     const add = element("button", "dsh-action", "＋ 添加字段"); add.type = "button"; add.addEventListener("click", () => addField());
@@ -100,9 +104,13 @@ function openCharacterEditor(root, character, actions) {
         const patch = Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.value.trim()]));
         patch.fields = Array.from(fieldsList.children).map(row => ({ label: row._dshLabel.value.trim(), value: row._dshValue.value })).filter(field => field.label && field.value.trim()).slice(0, 100);
         if (actions.onSaveCharacter(character, patch)) {
+            for (const [key, checkbox] of Object.entries(lockControls)) actions.onSetFieldLock?.(character, key, checkbox.checked);
+            for (const row of fieldsList.children) {
+                const label = row._dshLabel.value.trim();
+                if (label) actions.onSetFieldLock?.(character, "field:" + label, row._dshLock.checked);
+            }
             if (Object.values(lockControls).every(checkbox => checkbox.checked)) actions.onSetAllFieldLocks?.(character, true);
             else if (Object.values(lockControls).every(checkbox => !checkbox.checked)) actions.onSetAllFieldLocks?.(character, false);
-            else for (const [key, checkbox] of Object.entries(lockControls)) actions.onSetFieldLock?.(character, key, checkbox.checked);
             overlay.remove();
         }
     });
@@ -319,6 +327,15 @@ function openHistory(root, actions) {
                     const kind = change.kind === "added" ? "新增角色" : change.kind === "removed" ? "移除角色" : "更新字段";
                     const line = element("div", "dsh-history-change", (change.name || change.characterId) + " · " + kind);
                     if (change.fields?.length) line.append(element("small", "dsh-history-change-fields", change.fields.join("、")));
+                    if (Array.isArray(change.fieldChanges)) {
+                        for (const fieldChange of change.fieldChanges) {
+                            const detail = element("div", "dsh-history-field-diff");
+                            detail.append(element("strong", "", fieldChange.key));
+                            detail.append(element("div", "dsh-history-before", "原值：" + (fieldChange.before === null ? "（无）" : JSON.stringify(fieldChange.before))));
+                            detail.append(element("div", "dsh-history-after", "新值：" + (fieldChange.after === null ? "（无）" : JSON.stringify(fieldChange.after))));
+                            line.append(detail);
+                        }
+                    }
                     changes.append(line);
                 }
                 if (changes.childElementCount) row.append(changes);

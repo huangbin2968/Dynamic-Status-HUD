@@ -61,10 +61,20 @@ function getCharacterDiffs(before, after) {
             continue;
         }
         const changedFields = [];
+        const fieldChanges = [];
         for (const key of [...CHARACTER_TEXT_KEYS, "fields", "avatar", "hostMemberId"]) {
-            if (JSON.stringify(previous[key] ?? null) !== JSON.stringify(current[key] ?? null)) changedFields.push(key);
+            if (JSON.stringify(previous[key] ?? null) !== JSON.stringify(current[key] ?? null)) {
+                changedFields.push(key);
+                const beforeValue = previous[key] ?? null;
+                const afterValue = current[key] ?? null;
+                fieldChanges.push({
+                    key,
+                    before: typeof beforeValue === "string" ? beforeValue.slice(0, 2000) : beforeValue,
+                    after: typeof afterValue === "string" ? afterValue.slice(0, 2000) : afterValue
+                });
+            }
         }
-        if (changedFields.length) changes.push({ characterId: id, name: current.name, kind: "updated", fields: changedFields });
+        if (changedFields.length) changes.push({ characterId: id, name: current.name, kind: "updated", fields: changedFields, fieldChanges });
     }
     for (const [id, previous] of beforeById) {
         if (!afterById.has(id)) changes.push({ characterId: id, name: previous.name, kind: "removed", fields: [] });
@@ -76,7 +86,21 @@ function mergeCharacter(previous, incoming, lockedKeys = []) {
     if (previous.name && previous.name !== incoming.name) aliases.add(previous.name);
     aliases.delete(incoming.name);
     const merged = { ...previous, ...incoming, id: previous.id, aliases: [...aliases] };
-    for (const key of lockedKeys) { if (Object.prototype.hasOwnProperty.call(previous, key)) merged[key] = previous[key]; else delete merged[key]; }
+    for (const key of lockedKeys.filter(key => !key.startsWith("field:"))) { if (Object.prototype.hasOwnProperty.call(previous, key)) merged[key] = previous[key]; else delete merged[key]; }
+    const lockedCustomFields = lockedKeys.filter(key => key.startsWith("field:")).map(key => key.slice(6));
+    if (lockedCustomFields.length) {
+        const incomingFields = Array.isArray(incoming.fields) ? incoming.fields : [];
+        const previousFields = Array.isArray(previous.fields) ? previous.fields : [];
+        const lockedSet = new Set(lockedCustomFields);
+        const mergedFields = incomingFields.map(field => {
+            if (!lockedSet.has(field.label)) return field;
+            return previousFields.find(item => item.label === field.label) || field;
+        });
+        for (const oldField of previousFields) {
+            if (lockedSet.has(oldField.label) && !mergedFields.some(item => item.label === oldField.label)) mergedFields.push(oldField);
+        }
+        if (mergedFields.length || previous.fields || incoming.fields) merged.fields = mergedFields;
+    }
     for (const key of ["identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar", "aliases", "avatarLocked"]) {
         if (!(key in incoming) && key in previous) merged[key] = previous[key];
     }
@@ -236,11 +260,14 @@ export function createStatusStore(extensionId) {
         },
         setFieldLock(id, key, locked = true) {
             const target = state.characters.find(item => item.id === id);
-            if (!target || !["name", "identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar", "hostMemberId"].includes(key)) return false;
+            if (!target || !(["name", "identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar", "hostMemberId"].includes(key) || (typeof key === "string" && key.startsWith("field:") && key.length > 6 && key.length <= 106))) return false;
             if (locked) {
                 if (!state.userOverrides.locks[id]) state.userOverrides.locks[id] = {};
                 state.userOverrides.locks[id][key] = true;
-                if (Object.prototype.hasOwnProperty.call(target, key)) state.userOverrides.edits[id] = { ...(state.userOverrides.edits[id] || {}), [key]: clone(target[key]) };
+                if (key.startsWith("field:")) {
+                    const field = (target.fields || []).find(item => item.label === key.slice(6));
+                    if (field) state.userOverrides.edits[id] = { ...(state.userOverrides.edits[id] || {}), [key]: clone(field) };
+                } else if (Object.prototype.hasOwnProperty.call(target, key)) state.userOverrides.edits[id] = { ...(state.userOverrides.edits[id] || {}), [key]: clone(target[key]) };
             } else {
                 if (state.userOverrides.locks[id]) {
                     delete state.userOverrides.locks[id][key];
