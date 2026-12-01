@@ -8,6 +8,26 @@ const EXTENSION_ID = "dynamic-status-hud";
 const store = createStatusStore(EXTENSION_ID);
 let root = null;
 let activeChatKey = null;
+let snapshotTimer = null;
+const SETTINGS_KEY = EXTENSION_ID + ":settings:v1";
+const DEFAULT_SETTINGS = { inlineEnabled: true, autoSnapshotHours: 24 };
+function getSettings() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+        return {
+            inlineEnabled: typeof saved?.inlineEnabled === "boolean" ? saved.inlineEnabled : DEFAULT_SETTINGS.inlineEnabled,
+            autoSnapshotHours: [0, 24, 168].includes(Number(saved?.autoSnapshotHours)) ? Number(saved.autoSnapshotHours) : DEFAULT_SETTINGS.autoSnapshotHours
+        };
+    } catch { return { ...DEFAULT_SETTINGS }; }
+}
+function saveSettings(settings) {
+    const clean = {
+        inlineEnabled: Boolean(settings?.inlineEnabled),
+        autoSnapshotHours: [0, 24, 168].includes(Number(settings?.autoSnapshotHours)) ? Number(settings.autoSnapshotHours) : 24
+    };
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(clean)); } catch (error) { console.warn("[Dynamic Status HUD] settings could not be saved", error); }
+    return clean;
+}
 
 function messageText(message) {
     if (!message) return "";
@@ -65,6 +85,19 @@ function getActions() {
         },
         onResolveAvatar: resolveHostAvatar,
         onHistory() { return store.getState().history; },
+        onGetSettings() { return getSettings(); },
+        onSaveSettings(settings) {
+            const saved = saveSettings(settings);
+            rebuildFromChat();
+            return saved;
+        },
+        onSnapshots() { return store.getSnapshots(); },
+        onCreateSnapshot() { return store.createSnapshot("manual"); },
+        onRestoreSnapshot(id) {
+            const ok = store.restoreSnapshot(id);
+            if (ok) refreshHud();
+            return ok;
+        },
         onExport() { return store.exportBackup(); },
         onImport(backup) {
             const ok = store.importBackup(backup);
@@ -97,7 +130,7 @@ function rebuildFromChat() {
             const hostId = node.getAttribute("mesid") ?? node.dataset?.mesid ?? node.getAttribute("data-mesid");
             return hostId !== null && String(hostId) === String(messageId);
         }) || messageElements[index];
-        renderInlineStatus(hostMessage, payload);
+        if (getSettings().inlineEnabled) renderInlineStatus(hostMessage, payload);
     }
     store.rebuild(entries);
     refreshHud();

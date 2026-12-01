@@ -1,5 +1,6 @@
 const STORAGE_VERSION = 2;
 const HISTORY_LIMIT = 2000;
+const SNAPSHOT_LIMIT = 20;
 const MAX_AVATAR_DATA_LENGTH = 2_000_000;
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -46,6 +47,13 @@ export function createStatusStore(extensionId) {
     let chatKey = "unassigned";
     let state = emptyState(chatKey);
     const storageKey = () => extensionId + ":state:v" + STORAGE_VERSION + ":" + encodeURIComponent(chatKey);
+    const snapshotsKey = () => extensionId + ":snapshots:v1:" + encodeURIComponent(chatKey);
+    function readSnapshots() {
+        try {
+            const value = JSON.parse(localStorage.getItem(snapshotsKey()) || "[]");
+            return Array.isArray(value) ? value.filter(item => item && typeof item.id === "string" && item.state && Array.isArray(item.state.characters)) : [];
+        } catch { return []; }
+    }
     function persist() {
         try { localStorage.setItem(storageKey(), JSON.stringify(state)); }
         catch (error) { console.warn("[Dynamic Status HUD] state could not be saved", error); }
@@ -169,6 +177,42 @@ export function createStatusStore(extensionId) {
             record("character-removed", { characterId: id, name: target.name, source });
             persist();
             return true;
+        },
+        getSnapshots() { return clone(readSnapshots()).reverse(); },
+        createSnapshot(reason = "manual") {
+            const snapshots = readSnapshots();
+            const snapshotState = clone(state);
+            const fingerprint = JSON.stringify(snapshotState);
+            if (snapshots.length && snapshots[snapshots.length - 1].fingerprint === fingerprint) return false;
+            snapshots.push({
+                id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+                at: new Date().toISOString(),
+                reason: typeof reason === "string" ? reason : "manual",
+                fingerprint,
+                state: snapshotState
+            });
+            if (snapshots.length > SNAPSHOT_LIMIT) snapshots.splice(0, snapshots.length - SNAPSHOT_LIMIT);
+            try { localStorage.setItem(snapshotsKey(), JSON.stringify(snapshots)); return true; }
+            catch (error) { console.warn("[Dynamic Status HUD] snapshot could not be saved", error); return false; }
+        },
+        createSnapshotIfDue(hours = 24) {
+            const interval = Number(hours);
+            if (!Number.isFinite(interval) || interval <= 0) return false;
+            const snapshots = readSnapshots();
+            const latest = snapshots[snapshots.length - 1];
+            const lastTime = latest ? Date.parse(latest.at) : NaN;
+            if (Number.isFinite(lastTime) && Date.now() - lastTime < interval * 60 * 60 * 1000) return false;
+            return this.createSnapshot("automatic");
+        },
+        restoreSnapshot(id) {
+            const snapshot = readSnapshots().find(item => item.id === id);
+            if (!snapshot) return false;
+            return this.importBackup({
+                format: "dynamic-status-hud-backup",
+                version: STORAGE_VERSION,
+                exportedAt: snapshot.at,
+                state: snapshot.state
+            });
         },
         exportBackup() {
             return { format: "dynamic-status-hud-backup", version: STORAGE_VERSION, exportedAt: new Date().toISOString(), state: clone(state) };

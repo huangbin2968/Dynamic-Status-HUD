@@ -32,9 +32,11 @@
 - [ ] Group-member avatar discovery and mobile visual QA
 
 ## M3 — Settings and data safety
-- [ ] Settings panel and theme controls
+- [x] Settings panel for inline rendering and automatic snapshot intervals
+- [ ] Advanced theme controls
 - [x] Full history browser
-- [ ] Scheduled and versioned snapshots
+- [x] Scheduled and versioned snapshots (20 per chat)
+- [x] Manual snapshot creation and restore
 - [ ] Import/export and restore validation
 
 ## M4 — Update system

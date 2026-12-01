@@ -183,6 +183,95 @@ function openHistory(root, actions) {
     document.addEventListener("keydown", onKey);
 }
 
+
+function openSettings(root, actions) {
+    root.querySelector(".dsh-settings-overlay")?.remove();
+    const overlay = element("div", "dsh-history-overlay dsh-settings-overlay");
+    const panel = element("section", "dsh-history-panel dsh-settings-panel");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", "状态栏设置");
+    const header = element("header", "dsh-history-header");
+    header.append(element("strong", "dsh-history-title", "✦ 状态栏设置"));
+    const close = element("button", "dsh-action", "关闭");
+    close.type = "button";
+    close.addEventListener("click", () => overlay.remove());
+    header.append(close);
+    panel.append(header);
+    const body = element("div", "dsh-settings-body");
+    const current = actions.onGetSettings?.() || { inlineEnabled: true, autoSnapshotHours: 24 };
+    const inlineRow = element("label", "dsh-setting-row");
+    const inlineText = element("span", "dsh-setting-copy");
+    inlineText.append(element("strong", "", "聊天内嵌状态栏"), element("small", "", "在包含状态数据的消息下方显示状态卡片"));
+    const inline = element("input");
+    inline.type = "checkbox";
+    inline.checked = Boolean(current.inlineEnabled);
+    inlineRow.append(inlineText, inline);
+    body.append(inlineRow);
+    const backupRow = element("label", "dsh-setting-row");
+    const backupText = element("span", "dsh-setting-copy");
+    backupText.append(element("strong", "", "自动快照"), element("small", "", "按所选周期保存当前聊天的状态和历史"));
+    const interval = element("select", "dsh-setting-select");
+    for (const [value, label] of [[0, "关闭"], [24, "每 24 小时"], [168, "每 7 天"]]) {
+        const option = element("option", "", label);
+        option.value = String(value);
+        interval.append(option);
+    }
+    interval.value = String(current.autoSnapshotHours);
+    backupRow.append(backupText, interval);
+    body.append(backupRow);
+    const snapshotsTitle = element("div", "dsh-snapshot-heading");
+    snapshotsTitle.append(element("strong", "", "当前聊天的快照"));
+    const make = element("button", "dsh-action", "立即创建");
+    make.type = "button";
+    snapshotsTitle.append(make);
+    body.append(snapshotsTitle);
+    const snapshotList = element("div", "dsh-snapshot-list");
+    const renderSnapshots = () => {
+        snapshotList.replaceChildren();
+        const snapshots = actions.onSnapshots?.() || [];
+        if (!snapshots.length) snapshotList.append(element("p", "dsh-empty", "还没有快照。"));
+        for (const item of snapshots) {
+            const row = element("div", "dsh-snapshot-row");
+            const info = element("div", "dsh-snapshot-info");
+            const date = new Date(item.at);
+            info.append(element("strong", "", Number.isNaN(date.getTime()) ? "时间未知" : date.toLocaleString()));
+            info.append(element("small", "", item.reason === "automatic" ? "自动快照" : "手动快照"));
+            const restore = element("button", "dsh-action", "恢复");
+            restore.type = "button";
+            restore.addEventListener("click", () => {
+                if (!window.confirm("恢复此快照会替换当前聊天的状态数据。建议先导出当前备份。确定继续吗？")) return;
+                if (actions.onRestoreSnapshot?.(item.id)) {
+                    window.alert("快照已恢复。");
+                    overlay.remove();
+                } else window.alert("快照恢复失败。");
+            });
+            row.append(info, restore);
+            snapshotList.append(row);
+        }
+    };
+    make.addEventListener("click", () => {
+        if (actions.onCreateSnapshot?.()) window.alert("快照已创建。");
+        renderSnapshots();
+    });
+    body.append(snapshotList);
+    const footer = element("footer", "dsh-settings-footer");
+    const save = element("button", "dsh-action dsh-settings-save", "保存设置");
+    save.type = "button";
+    save.addEventListener("click", () => {
+        actions.onSaveSettings?.({ inlineEnabled: inline.checked, autoSnapshotHours: Number(interval.value) });
+        overlay.remove();
+    });
+    footer.append(save);
+    body.append(footer);
+    panel.append(body);
+    overlay.append(panel);
+    overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
+    root.append(overlay);
+    renderSnapshots();
+    close.focus();
+}
+
 export function mountHud(actions) {
     let root = document.getElementById("dynamic-status-hud");
     if (root) return root;
@@ -207,6 +296,9 @@ export function mountHud(actions) {
     const tools = element("div", "dsh-tools");
     const count = element("span", "dsh-count", "0 位角色");
     count.dataset.roleCount = "true";
+    const settingsButton = element("button", "dsh-action", "设置");
+    settingsButton.type = "button";
+    settingsButton.addEventListener("click", () => openSettings(root, actions));
     const historyButton = element("button", "dsh-action", "历史");
     historyButton.type = "button";
     historyButton.addEventListener("click", () => openHistory(root, actions));
@@ -235,7 +327,7 @@ export function mountHud(actions) {
     const close = element("button", "dsh-action dsh-close", "收起");
     close.type = "button";
     close.addEventListener("click", () => tab.click());
-    tools.append(count, historyButton, add, backup, restore, close, file);
+    tools.append(count, settingsButton, historyButton, add, backup, restore, close, file);
     header.append(brand, tools);
     drawer.append(header);
     const content = element("div", "dsh-content");

@@ -88,3 +88,30 @@ test("parser selects the latest valid status block in a message", () => {
     const text = "<status>" + JSON.stringify(first) + "</status> narrative <status>" + JSON.stringify(latest) + "</status>";
     assert.deepEqual(parseStatusPayload(text), latest);
 });
+
+test("creates scheduled per-chat snapshots and skips duplicates before interval", () => {
+    memoryStorage(); const store = createStatusStore("test"); store.setChat("chat-snapshot");
+    store.apply(sample);
+    assert.equal(store.createSnapshotIfDue(24), true);
+    assert.equal(store.getSnapshots().length, 1);
+    assert.equal(store.createSnapshotIfDue(24), false);
+    assert.equal(store.getSnapshots().length, 1);
+});
+test("manual snapshots can be restored without crossing chat boundaries", () => {
+    memoryStorage(); const store = createStatusStore("test"); store.setChat("chat-one");
+    store.apply(sample); assert.equal(store.createSnapshot("manual"), true);
+    const snapshot = store.getSnapshots()[0];
+    store.updateCharacter("ilya", { thought: "后来修改" });
+    assert.equal(store.restoreSnapshot(snapshot.id), true);
+    assert.equal(store.getState().characters[0].thought, "愿月光庇佑。");
+    store.setChat("chat-two");
+    assert.equal(store.getSnapshots().length, 0);
+});
+test("snapshot retention is capped at twenty versions", () => {
+    memoryStorage(); const store = createStatusStore("test"); store.setChat("chat-limit");
+    for (let index = 0; index < 25; index++) {
+        store.apply({ v: 1, characters: [{ id: "char", name: "角色", thought: "版本 " + index }] });
+        store.createSnapshot("manual");
+    }
+    assert.equal(store.getSnapshots().length, 20);
+});
