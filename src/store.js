@@ -82,6 +82,16 @@ export function createStatusStore(extensionId) {
             const saved = JSON.parse(localStorage.getItem(storageKey()) || "null");
             if (saved?.v === STORAGE_VERSION && saved.chatKey === chatKey && Array.isArray(saved.characters)) {
                 state = { ...emptyState(chatKey), ...saved, userOverrides: saved.userOverrides || { edits: {}, removed: [] } };
+            } else {
+                // One-time migration from the original global v1 store into the first opened chat.
+                const legacyKey = extensionId + ":state:v1";
+                const legacy = JSON.parse(localStorage.getItem(legacyKey) || "null");
+                if (legacy?.v === 1 && Array.isArray(legacy.characters)) {
+                    state.characters = legacy.characters.map(normalizeCharacter).filter(Boolean);
+                    record("legacy-state-migrated", { source: "v1" });
+                    localStorage.removeItem(legacyKey);
+                    persist();
+                }
             }
         } catch (error) { console.warn("[Dynamic Status HUD] saved chat state could not be read", error); }
     }

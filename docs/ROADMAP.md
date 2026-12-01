@@ -1,6 +1,6 @@
 # Development Roadmap
 
-## M0 — Foundation (current)
+## M0 — Foundation
 - [x] Private repository and development branch
 - [x] Extension manifest and module entry point
 - [x] Versioned status payload parser
@@ -9,12 +9,19 @@
 - [x] Protocol and roadmap documentation
 - [ ] Host-version smoke tests
 
-## M1 — State engine
-- [ ] Stable character identity and rename/alias handling
-- [ ] Story-aware partial updates and explicit removals
-- [ ] Message edit/regeneration reconciliation
-- [ ] User and AI state-management permissions
-- [ ] Full state event history
+## M1 — State engine (implementation in progress)
+- [x] Stable character IDs and alias-aware matching
+- [x] Partial updates preserve omitted values
+- [x] Explicit character removals
+- [x] Chat-scoped storage
+- [x] Rebuild state from current chat messages after edits/swipes
+- [x] User edit and remove controls
+- [x] Full event history data model
+- [x] JSON backup export and import
+- [x] Preserve user overrides during message replay
+- [x] Migrate original v1 local state
+- [ ] Verify host event signatures and real chat switching
+- [ ] History browser and manual character creation
 
 ## M2 — Interface
 - [ ] Tab-drawer integration alongside inline/chat display
@@ -25,7 +32,7 @@
 ## M3 — Settings and data safety
 - [ ] Settings panel
 - [ ] Full history browser
-- [ ] Snapshot, scheduled, and manual backups
+- [ ] Scheduled and versioned snapshots
 - [ ] Import/export and restore validation
 
 ## M4 — Update system
