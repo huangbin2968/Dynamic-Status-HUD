@@ -253,3 +253,15 @@ test('group adapter never resolves members from another group', () => {
  const context = { groupId: 'active', groups: [{ id: 'active', members: ['a.png'] }, { id: 'other', members: ['b.png'] }] };
  assert.deepEqual(getActiveGroupMembers(context).map(item => item.id), ['a.png']);
 });
+
+
+test("group adapter safely returns no choices outside group chats", async () => {
+ const { getActiveGroupMembers } = await import("../src/host-adapter.js");
+ assert.deepEqual(getActiveGroupMembers({ characterId: 0, characters: [{ name: "Solo", avatar: "solo.png" }] }), []);
+});
+test("group adapter ignores malformed member entries and encodes avatar URL", async () => {
+ const { getActiveGroupMembers } = await import("../src/host-adapter.js");
+ const members = getActiveGroupMembers({ groupId: "g", groups: [{ id: "g", members: ["space name.png", null, 42, ""] }], characters: [] });
+ assert.equal(members.length, 1);
+ assert.equal(members[0].avatarUrl, "/characters/space%20name.png");
+});

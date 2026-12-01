@@ -38,6 +38,31 @@ function openCharacterEditor(root, character, actions) {
     addInput("name", "姓名"); addInput("identity", "身份"); addInput("thought", "想法", true); addInput("appearance", "当前形象", true);
     addInput("location", "所在位置"); addInput("mood", "情绪"); addInput("relationship", "关系");
     addInput("hostMemberId", "酒馆成员 ID（手动绑定）");
+    const memberWrap = element("label", "dsh-editor-field dsh-member-picker");
+    memberWrap.append(element("span", "", "选择当前群聊成员"));
+    const memberSelect = element("select", "dsh-editor-input");
+    const emptyOption = element("option", "", "不绑定 / 解除绑定"); emptyOption.value = ""; memberSelect.append(emptyOption);
+    const members = Array.isArray(actions.onGroupMembers?.()) ? actions.onGroupMembers() : [];
+    for (const member of members) {
+        const option = element("option", "", member.name + " · " + member.avatar);
+        option.value = member.id; memberSelect.append(option);
+    }
+    memberSelect.value = controls.hostMemberId.value;
+    const memberPreview = element("div", "dsh-member-preview");
+    const previewImage = element("img", "dsh-member-preview-image");
+    const previewName = element("span", "dsh-member-preview-name", "未绑定成员");
+    const updatePreview = () => {
+        const member = members.find(item => item.id === memberSelect.value);
+        previewName.textContent = member ? member.name + " · " + member.avatar : "未绑定成员";
+        if (member) { previewImage.src = member.avatarUrl; previewImage.alt = member.name + " 头像"; previewImage.hidden = false; }
+        else { previewImage.removeAttribute("src"); previewImage.hidden = true; }
+    };
+    memberSelect.addEventListener("change", () => { controls.hostMemberId.value = memberSelect.value; updatePreview(); });
+    updatePreview();
+    memberPreview.append(previewImage, previewName);
+    memberWrap.append(memberSelect, memberPreview);
+    if (!members.length) memberWrap.append(element("small", "dsh-member-empty", "当前环境未检测到群聊成员；仍可手动填写成员头像文件名。"));
+    body.append(memberWrap);
     body.append(element("div", "dsh-editor-section-title", "自定义状态字段"));
     const fieldsList = element("div", "dsh-editor-fields");
     const addField = (field = {}) => {

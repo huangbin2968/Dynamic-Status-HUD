@@ -1,7 +1,7 @@
 import { eventSource, event_types } from "../../../../scripts/events.js";
 import { getContext } from "../../../../scripts/extensions.js";
 import { parseStatusPayload } from "./src/parser.js";
-import { resolveBoundGroupAvatar } from "./src/host-adapter.js";
+import { getActiveGroupMembers, resolveBoundGroupAvatar } from "./src/host-adapter.js";
 import { createStatusStore } from "./src/store.js";
 import { mountHud, renderHud, renderInlineStatus } from "./src/renderer.js";
 
@@ -66,11 +66,17 @@ function getActions() {
             refreshHud();
         },
         onSaveCharacter(character, patch) {
+            const binding = typeof patch.hostMemberId === "string" ? patch.hostMemberId.trim() : "";
+            if (binding && store.getState().characters.some(item => item.id !== character.id && item.hostMemberId === binding)) {
+                window.alert("这个酒馆成员已经绑定给其他状态角色。请先解除原绑定。");
+                return false;
+            }
             const ok = store.updateCharacter(character.id, patch, "user");
             if (!ok) window.alert("保存角色状态失败，请重试。");
             else refreshHud();
             return ok;
         },
+        onGroupMembers() { return getActiveGroupMembers(getContext()); },
         onEdit(character) {
             const thought = window.prompt("角色想法", character.thought || "");
             if (thought === null) return;

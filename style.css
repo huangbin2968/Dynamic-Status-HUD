@@ -358,3 +358,11 @@
 #dynamic-status-hud .dsh-editor-field-row { display: grid; grid-template-columns: minmax(90px,.7fr) minmax(0,1.3fr) auto; align-items: start; gap: 6px; }
 #dynamic-status-hud .dsh-editor-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 0 14px 14px; }
 @media (max-width: 480px) { #dynamic-status-hud .dsh-editor-body { grid-template-columns: 1fr; } #dynamic-status-hud .dsh-editor-field, #dynamic-status-hud .dsh-editor-field:nth-child(n) { grid-column: 1; } #dynamic-status-hud .dsh-editor-field-row { grid-template-columns: 1fr; } }
+
+
+#dynamic-status-hud .dsh-member-picker { grid-column: 1 / -1; }
+#dynamic-status-hud .dsh-member-preview { display:flex; align-items:center; gap:9px; min-height:38px; color:#d8c9a8; }
+#dynamic-status-hud .dsh-member-preview-image { width:34px; height:34px; object-fit:cover; border-radius:50%; border:1px solid rgba(216,182,106,.55); }
+#dynamic-status-hud .dsh-member-preview-image[hidden] { display:none; }
+#dynamic-status-hud .dsh-member-preview-name { font-size:11px; overflow-wrap:anywhere; }
+#dynamic-status-hud .dsh-member-empty { color:#a99b80; font-size:10px; }
