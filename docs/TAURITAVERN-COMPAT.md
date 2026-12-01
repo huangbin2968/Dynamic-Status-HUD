@@ -16,7 +16,7 @@ This is the primary real-instance smoke-test target for the extension. The host 
 
 - TauriTavern 2.5.0 updated its SillyTavern compatibility baseline and documented the public `getContext().messageFormatter` integration point.
 - TauriTavern has supported opt-in chat DOM virtualization since 2.2.0.
-- The host documents `window.__TAURITAVERN__.api.chatSurface` as an experimental Project Contract, not yet a stable Public Contract. Its ownership decision must be respected; mount/remount lifecycle is not a business message event.
+- TauriTavern documents `window.__TAURITAVERN__.api.chatSurface` as the public ChatSurface Host API. Its ownership decision must be respected; mount/remount lifecycle is not a business message event.
 
 ## Current extension strategy
 
@@ -29,7 +29,7 @@ This is the primary real-instance smoke-test target for the extension. The host 
 
 ## Known limitations requiring real-instance verification
 
-- The ChatSurface Participant v1 contract is implemented through the manifest activation hook; it still requires a real-instance smoke test on TauriTavern 2.5.1.
+- The public ChatSurface Participant v1 contract is implemented through the manifest activation hook; it still requires a real-instance smoke test on TauriTavern 2.5.1.
 - `messageFormatter` is documented by the host, but its exact hook registration signature must be validated against the shipped 2.5.1 runtime before using it for status injection.
 - The exact event payloads for edit, swipe, delete and regenerate still require smoke testing in the user's installed host build.
 - DOM virtualization and inline rendering need explicit validation with the user's setting enabled and disabled.
