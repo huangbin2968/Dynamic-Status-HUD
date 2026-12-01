@@ -18,7 +18,7 @@
 - [x] Event history data model and JSON backup import/export
 - [x] Preserve user overrides during message replay
 - [x] Migrate original v1 local state
-- [ ] Verify host event signatures and real chat switching
+- [ ] Verify host event signatures and real chat switching\n- [x] Detect TauriTavern ChatSurface managed ownership and avoid unsafe direct DOM writes\n- [x] Reattach inline decorations when non-managed message nodes are mounted/remounted
 - [x] History browser and manual character creation
 
 ## M2 — Interface (in progress)
@@ -29,7 +29,7 @@
 - [x] Avatar upload, replacement, and lock
 - [x] Host avatar fallback for the active matching character
 - [x] Inline status rendering inside originating chat message bubbles
-- [ ] Group-member avatar discovery and mobile visual QA
+- [ ] Group-member avatar discovery and mobile visual QA\n- [ ] Implement the experimental ChatSurface participant contract after protocol-level review and host smoke tests
 
 ## M3 — Settings and data safety
 - [x] Settings panel for inline rendering and automatic snapshot intervals

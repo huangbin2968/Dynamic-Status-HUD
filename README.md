@@ -2,10 +2,10 @@
 
 A black-and-gold, multi-character dynamic status HUD extension for TauriTavern / SillyTavern.
 
-> Current branch: \`dev\` · Development version: \`0.6.6\`  
+> Current branch: \`dev\` · Development version: \`0.7.9\`  
 > This is an development build. Host integration has not yet completed real-instance smoke testing.
 
-## Current capabilities
+## Host compatibility\n\n- Development baseline: TauriTavern 2.5.1 / SillyTavern 1.19.0.\n- Detects TauriTavern ChatSurface ownership and avoids mutating message DOM when the host requires managed projection.\n- Reattaches inline status decorations when ordinary chat message nodes are mounted or remounted.\n- See [TauriTavern compatibility notes](docs/TAURITAVERN-COMPAT.md).\n\n## Current capabilities
 
 - Parse structured JSON status payloads from \`<status>...</status>\`.
 - Maintain separate character state per chat.

@@ -1,6 +1,7 @@
 import { eventSource, event_types } from "../../../../scripts/events.js";
 import { getContext } from "../../../../scripts/extensions.js";
 import { parseStatusPayload } from "./src/parser.js";
+import { detectHostCapabilities, getMountedMessageIndex } from "./src/host-compat.js";
 import { getActiveGroupMembers, getGroupBindingStatus, resolveBoundGroupAvatar } from "./src/host-adapter.js";
 import { createStatusStore } from "./src/store.js";
 import { mountHud, renderHud, renderInlineStatus } from "./src/renderer.js";
@@ -10,6 +11,10 @@ const store = createStatusStore(EXTENSION_ID);
 let root = null;
 let activeChatKey = null;
 let snapshotTimer = null;
+let chatObserver = null;
+let observedChatRoot = null;
+let inlineFrame = 0;
+let managedSurfaceWarningShown = false;
 const SETTINGS_KEY = EXTENSION_ID + ":settings:v1";
 const DEFAULT_SETTINGS = { inlineEnabled: true, autoSnapshotHours: 24, theme: "black-gold" };
 const THEMES = new Set(["black-gold", "moon-blue", "violet"]);
@@ -146,6 +151,53 @@ function refreshHud() {
     root.dataset.theme = getSettings().theme;
     renderHud(root, store.getState(), getActions());
 }
+function removeInlineStatus(node) {
+    node?.querySelectorAll?.(":scope > .dsh-inline-status").forEach(item => item.remove());
+}
+function renderMountedInlineStatuses() {
+    const context = getContext();
+    const chat = Array.isArray(context?.chat) ? context.chat : [];
+    const settings = getSettings();
+    const capabilities = detectHostCapabilities(context, window);
+    // ChatSurface ownership is an explicit host decision. Do not mutate managed message DOM.
+    if (capabilities.managedChatSurface) {
+        if (!managedSurfaceWarningShown) {
+            console.info("[Dynamic Status HUD] ChatSurface owns message projection; inline DOM decoration is paused. Drawer state remains available.");
+            managedSurfaceWarningShown = true;
+        }
+        return;
+    }
+    const chatRoot = document.querySelector("#chat");
+    if (!chatRoot) return;
+    for (const node of chatRoot.querySelectorAll(".mes")) {
+        const index = getMountedMessageIndex(node, chat.length);
+        if (index === null) continue;
+        const payload = parseStatusPayload(messageText(chat[index]));
+        if (settings.inlineEnabled && payload) renderInlineStatus(node, payload, settings.theme);
+        else removeInlineStatus(node);
+    }
+}
+function scheduleMountedInlineRender() {
+    if (inlineFrame) return;
+    inlineFrame = requestAnimationFrame(() => {
+        inlineFrame = 0;
+        renderMountedInlineStatuses();
+    });
+}
+function installChatObserver() {
+    const chatRoot = document.querySelector("#chat");
+    if (!chatRoot || chatRoot === observedChatRoot) return;
+    chatObserver?.disconnect();
+    observedChatRoot = chatRoot;
+    chatObserver = new MutationObserver(records => {
+        const mountedMessageChanged = records.some(record => Array.from(record.addedNodes).some(node =>
+            node.nodeType === Node.ELEMENT_NODE &&
+            (node.matches?.(".mes") || node.querySelector?.(".mes"))
+        ));
+        if (mountedMessageChanged) scheduleMountedInlineRender();
+    });
+    chatObserver.observe(chatRoot, { childList: true, subtree: true });
+}
 function rebuildFromChat() {
     const context = getContext();
     const chat = Array.isArray(context?.chat) ? context.chat : [];
@@ -155,28 +207,23 @@ function rebuildFromChat() {
         store.setChat(key);
     }
     const entries = [];
-    const settings = getSettings();
-    const messageElements = Array.from(document.querySelectorAll("#chat .mes"));
-    messageElements.forEach(node => node.querySelectorAll(":scope > .dsh-inline-status").forEach(item => item.remove()));
     for (let index = 0; index < chat.length; index++) {
         const message = chat[index];
         const payload = parseStatusPayload(messageText(message));
         if (!payload) continue;
         const messageId = message?.mesId ?? message?.id ?? message?.send_date ?? String(index);
         entries.push({ payload, metadata: { messageIndex: index, messageId } });
-        const hostMessage = messageElements.find(node => {
-            const hostId = node.getAttribute("mesid") ?? node.dataset?.mesid ?? node.getAttribute("data-mesid");
-            return hostId !== null && String(hostId) === String(messageId);
-        }) || messageElements[index];
-        if (settings.inlineEnabled) renderInlineStatus(hostMessage, payload, settings.theme);
     }
     store.rebuild(entries);
+    installChatObserver();
+    renderMountedInlineStatuses();
     refreshHud();
 }
 function initialize() {
     if (root) return;
     root = mountHud(getActions());
     rebuildFromChat();
+    installChatObserver();
     if (eventSource && event_types?.MESSAGE_RECEIVED) eventSource.on(event_types.MESSAGE_RECEIVED, rebuildFromChat);
     if (eventSource && event_types?.CHAT_CHANGED) eventSource.on(event_types.CHAT_CHANGED, rebuildFromChat);
     if (eventSource && event_types?.MESSAGE_UPDATED) eventSource.on(event_types.MESSAGE_UPDATED, rebuildFromChat);

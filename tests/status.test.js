@@ -1,3 +1,4 @@
+import { detectHostCapabilities, getMountedMessageIndex } from "../src/host-compat.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseStatusPayload } from "../src/parser.js";
@@ -476,4 +477,30 @@ test("messages without stable IDs retain independent history events", () => {
     store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "第一条" }] }, { messageIndex: 0 });
     store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "第二条" }] }, { messageIndex: 1 });
     assert.equal(store.getState().history.filter(item => item.type === "status-update").length, 2);
+});
+
+test("mounted chat message index uses the host mesid slot, not array position", () => {
+    const node = { getAttribute: name => name === "mesid" ? "17" : null, dataset: {} };
+    assert.equal(getMountedMessageIndex(node, 30), 17);
+    assert.equal(getMountedMessageIndex(node, 10), null);
+});
+
+test("mounted chat message index accepts dataset fallback and rejects malformed values", () => {
+    assert.equal(getMountedMessageIndex({ getAttribute: () => null, dataset: { mesid: "3" } }, 4), 3);
+    assert.equal(getMountedMessageIndex({ getAttribute: () => null, dataset: { mesid: "3x" } }, 4), null);
+    assert.equal(getMountedMessageIndex({ getAttribute: () => null, dataset: {} }, 4), null);
+});
+
+test("host capability detection safely reports optional TauriTavern ChatSurface ownership", () => {
+    assert.equal(detectHostCapabilities({}, {}).managedChatSurface, false);
+    const host = { __TAURITAVERN__: { abiVersion: 2, api: { chatSurface: { isManagedOwnershipRequired: () => true } } } };
+    const caps = detectHostCapabilities({}, host);
+    assert.equal(caps.isTauriTavern, true);
+    assert.equal(caps.abiVersion, 2);
+    assert.equal(caps.managedChatSurface, true);
+});
+
+test("host capability detection tolerates missing or throwing experimental APIs", () => {
+    const host = { __TAURITAVERN__: { api: { chatSurface: { isManagedOwnershipRequired: () => { throw new Error("not ready"); } } } } };
+    assert.equal(detectHostCapabilities({}, host).managedChatSurface, false);
 });
