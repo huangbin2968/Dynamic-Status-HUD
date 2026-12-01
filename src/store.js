@@ -8,7 +8,7 @@ const CHARACTER_TEXT_KEYS = ["name", "identity", "thought", "appearance", "locat
 const THEMES = new Set(["black-gold", "moon-blue", "violet"]);
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
-function emptyOverrides() { return { edits: {}, removed: [], added: {} }; }
+function emptyOverrides() { return { edits: {}, removed: [], added: {}, locks: {} }; }
 function emptyState(chatKey) {
     return { v: STORAGE_VERSION, chatKey, theme: "black-gold", characters: [], history: [], userOverrides: emptyOverrides(), updatedAt: null };
 }
@@ -50,11 +50,12 @@ function findExisting(characters, incoming, blockedAliases = new Set()) {
     });
     return matches.length === 1 ? matches[0] : null;
 }
-function mergeCharacter(previous, incoming) {
+function mergeCharacter(previous, incoming, lockedKeys = []) {
     const aliases = new Set([...(previous.aliases || []), ...(incoming.aliases || [])]);
     if (previous.name && previous.name !== incoming.name) aliases.add(previous.name);
     aliases.delete(incoming.name);
     const merged = { ...previous, ...incoming, id: previous.id, aliases: [...aliases] };
+    for (const key of lockedKeys) { if (Object.prototype.hasOwnProperty.call(previous, key)) merged[key] = previous[key]; else delete merged[key]; }
     for (const key of ["identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar", "aliases", "avatarLocked"]) {
         if (!(key in incoming) && key in previous) merged[key] = previous[key];
     }
@@ -108,7 +109,7 @@ export function createStatusStore(extensionId) {
         for (const incoming of incomingCharacters) {
             if (state.userOverrides?.removed?.includes(incoming.id)) continue;
             const previous = findExisting(state.characters, incoming, blockedAliases);
-            if (previous) state.characters[state.characters.indexOf(previous)] = mergeCharacter(previous, incoming);
+            if (previous) state.characters[state.characters.indexOf(previous)] = mergeCharacter(previous, incoming, Object.keys(state.userOverrides?.locks?.[previous.id] || {}).filter(key => state.userOverrides.locks[previous.id][key]));
             else {
                 state.characters.push(incoming);
                 if (shouldRecord) record("character-created", { characterId: incoming.id, name: incoming.name, source: "ai" });
@@ -138,7 +139,8 @@ export function createStatusStore(extensionId) {
                 state = { ...emptyState(chatKey), ...saved, userOverrides: {
                     edits: oldOverrides.edits || {},
                     removed: Array.isArray(oldOverrides.removed) ? oldOverrides.removed : [],
-                    added: oldOverrides.added || {}
+                    added: oldOverrides.added || {},
+                    locks: oldOverrides.locks || {}
                 }};
             } else {
                 const legacyKey = extensionId + ":state:v1";
@@ -186,7 +188,7 @@ export function createStatusStore(extensionId) {
             if (!target || !patch || typeof patch !== "object") return false;
             const allowed = [...CHARACTER_TEXT_KEYS, "fields"];
             const clean = {};
-            for (const key of CHARACTER_TEXT_KEYS) if (typeof patch[key] === "string" && patch[key].length <= 12000) clean[key] = patch[key];
+            for (const key of CHARACTER_TEXT_KEYS) if (typeof patch[key] === "string" && patch[key].length <= 12000 && (key !== "name" || patch[key].trim())) clean[key] = key === "name" ? patch[key].trim() : patch[key];
             if (Array.isArray(patch.fields) && patch.fields.length <= 100 && patch.fields.every(field => field && typeof field.label === "string" && typeof field.value === "string" && field.label.trim() && field.label.length <= 100 && field.value.length <= 4000)) {
                 clean.fields = patch.fields.map(field => ({ label: field.label.trim(), value: field.value }));
             }
@@ -198,6 +200,27 @@ export function createStatusStore(extensionId) {
             if (state.userOverrides.added[id]) state.userOverrides.added[id] = { ...state.userOverrides.added[id], ...clean };
             record("character-edited", { characterId: id, name: target.name, source });
             state.updatedAt = new Date().toISOString();
+            persist();
+            return true;
+        },
+        setFieldLock(id, key, locked = true) {
+            const target = state.characters.find(item => item.id === id);
+            if (!target || !["name", "identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar", "hostMemberId"].includes(key)) return false;
+            if (locked) {
+                if (!state.userOverrides.locks[id]) state.userOverrides.locks[id] = {};
+                state.userOverrides.locks[id][key] = true;
+                state.userOverrides.edits[id] = { ...(state.userOverrides.edits[id] || {}), [key]: clone(target[key]) };
+            } else {
+                if (state.userOverrides.locks[id]) {
+                    delete state.userOverrides.locks[id][key];
+                    if (!Object.keys(state.userOverrides.locks[id]).length) delete state.userOverrides.locks[id];
+                }
+                if (state.userOverrides.edits[id]) {
+                    delete state.userOverrides.edits[id][key];
+                    if (!Object.keys(state.userOverrides.edits[id]).length) delete state.userOverrides.edits[id];
+                }
+            }
+            record("character-edited", { characterId: id, name: target.name, source: "user", fieldLock: { key, locked: Boolean(locked) } });
             persist();
             return true;
         },
@@ -298,6 +321,15 @@ export function createStatusStore(extensionId) {
                     edits[id] = clean;
                 }
             }
+            const locks = {};
+            if (rawOverrides.locks && typeof rawOverrides.locks === "object" && !Array.isArray(rawOverrides.locks)) {
+                for (const [id, values] of Object.entries(rawOverrides.locks)) {
+                    if (!ids.has(id) || !values || typeof values !== "object" || Array.isArray(values)) continue;
+                    const clean = {};
+                    for (const [key, enabled] of Object.entries(values)) if (["name", "identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar", "hostMemberId"].includes(key) && enabled === true) clean[key] = true;
+                    if (Object.keys(clean).length) locks[id] = clean;
+                }
+            }
             const removed = Array.isArray(rawOverrides.removed) ? [...new Set(rawOverrides.removed.filter(id => typeof id === "string" && id.length <= 200))].slice(0, 500) : [];
             const added = {};
             if (rawOverrides.added && typeof rawOverrides.added === "object" && !Array.isArray(rawOverrides.added)) {
@@ -307,7 +339,7 @@ export function createStatusStore(extensionId) {
                 }
             }
             const theme = THEMES.has(incoming.theme) ? incoming.theme : "black-gold";
-            state = { ...emptyState(chatKey), v: STORAGE_VERSION, chatKey, theme, characters, history, userOverrides: { edits, removed, added },
+            state = { ...emptyState(chatKey), v: STORAGE_VERSION, chatKey, theme, characters, history, userOverrides: { edits, removed, added, locks },
                 updatedAt: typeof incoming.updatedAt === "string" && !Number.isNaN(Date.parse(incoming.updatedAt)) ? incoming.updatedAt : null };
             applyOverrides();
             record("backup-restored", { source: "user" });

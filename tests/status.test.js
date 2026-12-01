@@ -288,3 +288,31 @@ test("user-owned group member binding survives backup import and AI replay", () 
     store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅·月影", hostMemberId: "ai-overwrite.png" }] });
     assert.equal(store.getState().characters[0].hostMemberId, "group-member-42");
 });
+
+test("field locks preserve selected values while unlocked fields continue updating", () => {
+ memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+ const original = store.getState().characters[0];
+ store.setFieldLock("ilya", "appearance", true);
+ store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅·月影", appearance: "AI新形象", thought: "新的想法" }] });
+ const updated = store.getState().characters[0];
+ assert.equal(updated.appearance, original.appearance);
+ assert.equal(updated.thought, "新的想法");
+ store.setFieldLock("ilya", "appearance", false);
+ store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅·月影", appearance: "解锁后的新形象" }] });
+ assert.equal(store.getState().characters[0].appearance, "解锁后的新形象");
+});
+test("field locks survive backup export and import", () => {
+ memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+ store.setFieldLock("ilya", "thought", true);
+ const backup = store.exportBackup(); store.clear();
+ assert.equal(store.importBackup(backup), true);
+ store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅·月影", thought: "AI覆盖尝试" }] });
+ assert.equal(store.getState().characters[0].thought, sample.characters[0].thought);
+});
+test("renaming a character through user edit preserves stable ID and replay override", () => {
+ memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+ assert.equal(store.updateCharacter("ilya", { name: "月神使者" }), true);
+ store.rebuild([{ payload: sample, metadata: { messageIndex: 0 } }]);
+ assert.equal(store.getState().characters[0].id, "ilya");
+ assert.equal(store.getState().characters[0].name, "月神使者");
+});
