@@ -33,7 +33,7 @@ function normalizeCharacter(input) {
     if (typeof input.avatarLocked === "boolean") character.avatarLocked = input.avatarLocked;
     return character;
 }
-function findExisting(characters, incoming) {
+function findExisting(characters, incoming, blockedAliases = new Set()) {
     // Stable IDs and exact current names are authoritative.
     const byId = characters.find(item => item.id === incoming.id);
     if (byId) return byId;
@@ -45,7 +45,7 @@ function findExisting(characters, incoming) {
     const incomingAliases = new Set([incoming.name, ...(incoming.aliases || [])].filter(Boolean));
     const matches = characters.filter(item => {
         const existingAliases = new Set([item.name, ...(item.aliases || [])].filter(Boolean));
-        return [...incomingAliases].some(alias => existingAliases.has(alias));
+        return [...incomingAliases].some(alias => !blockedAliases.has(alias) && existingAliases.has(alias));
     });
     return matches.length === 1 ? matches[0] : null;
 }
@@ -96,10 +96,17 @@ export function createStatusStore(extensionId) {
     }
     function applyInternal(payload, metadata = {}, shouldRecord = true) {
         if (!payload || payload.v !== 1 || !Array.isArray(payload.characters)) return false;
-        for (const raw of payload.characters) {
-            const incoming = normalizeCharacter(raw);
-            if (!incoming || state.userOverrides?.removed?.includes(incoming.id)) continue;
-            const previous = findExisting(state.characters, incoming);
+        const incomingCharacters = payload.characters.map(normalizeCharacter).filter(Boolean);
+        const aliasCounts = new Map();
+        for (const character of incomingCharacters) {
+            for (const alias of new Set([character.name, ...(character.aliases || [])])) {
+                aliasCounts.set(alias, (aliasCounts.get(alias) || 0) + 1);
+            }
+        }
+        const blockedAliases = new Set([...aliasCounts].filter(([, count]) => count > 1).map(([alias]) => alias));
+        for (const incoming of incomingCharacters) {
+            if (state.userOverrides?.removed?.includes(incoming.id)) continue;
+            const previous = findExisting(state.characters, incoming, blockedAliases);
             if (previous) state.characters[state.characters.indexOf(previous)] = mergeCharacter(previous, incoming);
             else {
                 state.characters.push(incoming);
