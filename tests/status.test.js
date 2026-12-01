@@ -333,3 +333,51 @@ test("bulk lock operation safely rejects unknown characters", () => {
  memoryStorage(); const store = createStatusStore("test");
  assert.equal(store.setAllFieldLocks("missing", true), false);
 });
+
+
+test("rebuild removes status introduced only by a deleted message", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    const first = { v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "初始想法" }] };
+    const second = { v: 1, characters: [
+        { id: "ilya", name: "伊莉雅", thought: "后来想法" },
+        { id: "lilith", name: "莉莉丝", thought: "新登场" }
+    ] };
+    store.rebuild([
+        { payload: first, metadata: { messageId: "m1", messageIndex: 0 } },
+        { payload: second, metadata: { messageId: "m2", messageIndex: 1 } }
+    ]);
+    assert.equal(store.getState().characters.length, 2);
+    store.rebuild([{ payload: first, metadata: { messageId: "m1", messageIndex: 0 } }]);
+    const state = store.getState();
+    assert.equal(state.characters.length, 1);
+    assert.equal(state.characters[0].id, "ilya");
+    assert.equal(state.characters[0].thought, "初始想法");
+    assert.equal(state.history.some(item => item.messageId === "m2"), false);
+});
+
+test("rebuild uses regenerated message payload instead of stale prior state", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    const original = { v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "旧回复" }] };
+    const regenerated = { v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "重新生成的新回复" }] };
+    store.rebuild([{ payload: original, metadata: { messageId: "m1", messageIndex: 0 } }]);
+    store.rebuild([{ payload: regenerated, metadata: { messageId: "m1", messageIndex: 0 } }]);
+    assert.equal(store.getState().characters[0].thought, "重新生成的新回复");
+    assert.equal(store.getState().history.filter(item => item.messageId === "m1").length, 1);
+});
+
+test("rebuild preserves user edits and field locks while removing deleted AI events", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    const first = { v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "AI想法" }] };
+    const later = { v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "后续AI想法" }] };
+    store.rebuild([{ payload: first, metadata: { messageId: "m1", messageIndex: 0 } }]);
+    store.updateCharacter("ilya", { thought: "用户指定想法" });
+    store.setFieldLock("ilya", "thought", true);
+    store.rebuild([
+        { payload: first, metadata: { messageId: "m1", messageIndex: 0 } },
+        { payload: later, metadata: { messageId: "m2", messageIndex: 1 } }
+    ]);
+    assert.equal(store.getState().characters[0].thought, "用户指定想法");
+    store.rebuild([{ payload: first, metadata: { messageId: "m1", messageIndex: 0 } }]);
+    assert.equal(store.getState().characters[0].thought, "用户指定想法");
+    assert.equal(store.getState().history.some(item => item.messageId === "m2"), false);
+});
