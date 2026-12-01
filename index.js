@@ -2,6 +2,7 @@ import { eventSource, event_types } from "../../../../scripts/events.js";
 import { getContext } from "../../../../scripts/extensions.js";
 import { parseStatusPayload } from "./src/parser.js";
 import { detectHostCapabilities, getMountedMessageIndex, isRelevantChatMutation } from "./src/host-compat.js";
+import { createChatSurfaceParticipant } from "./src/chat-surface.js";
 import { getActiveGroupMembers, getGroupBindingStatus, resolveBoundGroupAvatar } from "./src/host-adapter.js";
 import { createStatusStore } from "./src/store.js";
 import { mountHud, renderHud, renderInlineStatus } from "./src/renderer.js";
@@ -15,6 +16,9 @@ let chatObserver = null;
 let observedChatRoot = null;
 let inlineFrame = 0;
 let managedSurfaceWarningShown = false;
+let hostMode = null;
+let participantRegistration = null;
+let eventListenersRegistered = false;
 const SETTINGS_KEY = EXTENSION_ID + ":settings:v1";
 const DEFAULT_SETTINGS = { inlineEnabled: true, autoSnapshotHours: 24, theme: "black-gold" };
 const THEMES = new Set(["black-gold", "moon-blue", "violet"]);
@@ -218,20 +222,55 @@ function rebuildFromChat() {
         entries.push({ payload, metadata: { messageIndex: index, messageId } });
     }
     store.rebuild(entries);
-    installChatObserver();
-    renderMountedInlineStatuses();
+    if (hostMode !== "managed") {
+        installChatObserver();
+        renderMountedInlineStatuses();
+    }
     refreshHud();
 }
-function initialize() {
-    if (root) return;
+function initializeHud() {
+    if (root || !document.body) return;
     root = mountHud(getActions());
     rebuildFromChat();
-    installChatObserver();
-    if (eventSource && event_types?.MESSAGE_RECEIVED) eventSource.on(event_types.MESSAGE_RECEIVED, rebuildFromChat);
-    if (eventSource && event_types?.CHAT_CHANGED) eventSource.on(event_types.CHAT_CHANGED, rebuildFromChat);
-    if (eventSource && event_types?.MESSAGE_UPDATED) eventSource.on(event_types.MESSAGE_UPDATED, rebuildFromChat);
-    if (eventSource && event_types?.MESSAGE_EDITED) eventSource.on(event_types.MESSAGE_EDITED, rebuildFromChat);
-    console.info("[Dynamic Status HUD] M2 drawer UI initialized");
+    if (hostMode !== "managed") installChatObserver();
+    console.info("[Dynamic Status HUD] M2 drawer UI initialized (" + hostMode + " renderer)");
 }
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize, { once: true });
-else initialize();
+function registerMessageEvents() {
+    if (eventListenersRegistered || !eventSource?.on) return;
+    eventListenersRegistered = true;
+    for (const name of ["MESSAGE_RECEIVED", "MESSAGE_SENT", "CHAT_CHANGED", "MESSAGE_UPDATED", "MESSAGE_EDITED"]) {
+        const type = event_types?.[name];
+        if (type) eventSource.on(type, rebuildFromChat);
+    }
+}
+function deferHudInitialization() {
+    if (document.body) initializeHud();
+    else document.addEventListener("DOMContentLoaded", initializeHud, { once: true });
+}
+
+/** Register before the first chat projection and choose exactly one renderer. */
+export function activate() {
+    if (hostMode !== null) return;
+    const capabilities = detectHostCapabilities(getContext(), window);
+    const api = window.__TAURITAVERN__?.api?.chatSurface;
+    if (capabilities.managedChatSurface) {
+        if (api?.protocolVersion !== 1 || typeof api?.registerParticipant !== "function") {
+            throw new Error("[Dynamic Status HUD] ChatSurface ownership is required, but Participant v1 is unavailable.");
+        }
+        hostMode = "managed";
+        participantRegistration = api.registerParticipant(createChatSurfaceParticipant({
+            getPayload(mesid) {
+                const chat = getContext()?.chat;
+                if (!Array.isArray(chat) || !Number.isInteger(mesid) || mesid < 0 || mesid >= chat.length) return null;
+                return parseStatusPayload(messageText(chat[mesid]));
+            },
+            getSettings,
+            render: renderInlineStatus
+        }));
+    } else {
+        hostMode = "legacy";
+    }
+    registerMessageEvents();
+    deferHudInitialization();
+    console.info("[Dynamic Status HUD] Activated using " + hostMode + " message renderer");
+}
