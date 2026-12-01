@@ -224,6 +224,13 @@ export function createStatusStore(extensionId) {
             persist();
             return true;
         },
+        setAllFieldLocks(id, locked = true) {
+            const target = state.characters.find(item => item.id === id);
+            if (!target) return false;
+            const keys = ["name", "identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar", "hostMemberId"];
+            for (const key of keys) this.setFieldLock(id, key, locked);
+            return true;
+        },
         removeCharacter(id, source = "user") {
             const target = state.characters.find(item => item.id === id);
             if (!target) return false;

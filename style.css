@@ -377,3 +377,6 @@
 #dynamic-status-hud .dsh-lock-toggle { display:flex; align-items:center; gap:8px; padding:6px 8px; color:#cdbb94; font-size:11px; }
 #dynamic-status-hud .dsh-lock-toggle input { accent-color:#b89550; }
 #dynamic-status-hud .dsh-lock-indicator { display:inline-block; margin-top:4px; color:#d8b66a; font-size:10px; }
+
+#dynamic-status-hud .dsh-lock-bulk-tools { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
+#dynamic-status-hud .dsh-lock-bulk-tools .dsh-action { flex:1 1 110px; }

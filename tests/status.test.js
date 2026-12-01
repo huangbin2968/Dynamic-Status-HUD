@@ -316,3 +316,20 @@ test("renaming a character through user edit preserves stable ID and replay over
  assert.equal(store.getState().characters[0].id, "ilya");
  assert.equal(store.getState().characters[0].name, "月神使者");
 });
+
+test("bulk field locking and unlocking applies to every supported field", () => {
+ memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+ assert.equal(store.setAllFieldLocks("ilya", true), true);
+ const locks = store.getState().userOverrides.locks.ilya;
+ for (const key of ["name","identity","thought","appearance","location","mood","relationship","fields","avatar","hostMemberId"]) assert.equal(locks[key], true);
+ store.apply({ v: 1, characters: [{ id: "ilya", name: "AI改名", thought: "AI新想法", appearance: "AI新形象" }] });
+ assert.equal(store.getState().characters[0].name, sample.characters[0].name);
+ assert.equal(store.getState().characters[0].thought, sample.characters[0].thought);
+ assert.equal(store.setAllFieldLocks("ilya", false), true);
+ store.apply({ v: 1, characters: [{ id: "ilya", name: "解锁后的名字", thought: "解锁后的想法" }] });
+ assert.equal(store.getState().characters[0].name, "解锁后的名字");
+});
+test("bulk lock operation safely rejects unknown characters", () => {
+ memoryStorage(); const store = createStatusStore("test");
+ assert.equal(store.setAllFieldLocks("missing", true), false);
+});

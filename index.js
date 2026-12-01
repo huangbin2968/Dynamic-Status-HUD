@@ -77,6 +77,11 @@ function getActions() {
             return ok;
         },
         onGetFieldLocks(character) { return store.getState().userOverrides?.locks?.[character.id] || {}; },
+        onSetAllFieldLocks(character, locked) {
+            const ok = store.setAllFieldLocks(character.id, locked);
+            if (ok) refreshHud();
+            return ok;
+        },
         onSetFieldLock(character, key, locked) {
             const ok = store.setFieldLock(character.id, key, locked);
             if (ok) refreshHud();

@@ -37,6 +37,14 @@ function openCharacterEditor(root, character, actions) {
         const text = element("span", "", "锁定此项：" + label);
         wrap.append(checkbox, text); lockControls[key] = checkbox; body.append(wrap);
     };
+    const bulkLockTools = element("div", "dsh-lock-bulk-tools");
+    const lockAll = element("button", "dsh-action", "全部锁定"); lockAll.type = "button";
+    const unlockAll = element("button", "dsh-action", "全部解锁"); unlockAll.type = "button";
+    const syncLockControls = locked => { for (const checkbox of Object.values(lockControls)) checkbox.checked = locked; };
+    lockAll.addEventListener("click", () => syncLockControls(true));
+    unlockAll.addEventListener("click", () => syncLockControls(false));
+    bulkLockTools.append(lockAll, unlockAll);
+    body.append(bulkLockTools);
     const addInput = (key, label, multiline = false) => {
         const wrap = element("label", "dsh-editor-field"); wrap.append(element("span", "", label));
         const input = element(multiline ? "textarea" : "input", "dsh-editor-input");
@@ -92,7 +100,9 @@ function openCharacterEditor(root, character, actions) {
         const patch = Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.value.trim()]));
         patch.fields = Array.from(fieldsList.children).map(row => ({ label: row._dshLabel.value.trim(), value: row._dshValue.value })).filter(field => field.label && field.value.trim()).slice(0, 100);
         if (actions.onSaveCharacter(character, patch)) {
-            for (const [key, checkbox] of Object.entries(lockControls)) actions.onSetFieldLock?.(character, key, checkbox.checked);
+            if (Object.values(lockControls).every(checkbox => checkbox.checked)) actions.onSetAllFieldLocks?.(character, true);
+            else if (Object.values(lockControls).every(checkbox => !checkbox.checked)) actions.onSetAllFieldLocks?.(character, false);
+            else for (const [key, checkbox] of Object.entries(lockControls)) actions.onSetFieldLock?.(character, key, checkbox.checked);
             overlay.remove();
         }
     });
