@@ -110,7 +110,9 @@ function getActions() {
     };
 }
 function refreshHud() {
-    if (root) renderHud(root, store.getState(), getActions());
+    if (!root) return;
+    root.dataset.theme = getSettings().theme;
+    renderHud(root, store.getState(), getActions());
 }
 function rebuildFromChat() {
     const context = getContext();
