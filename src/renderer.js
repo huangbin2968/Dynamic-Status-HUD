@@ -29,6 +29,14 @@ function openCharacterEditor(root, character, actions) {
     header.append(element("strong", "dsh-history-title", "✦ 编辑角色"));
     const close = element("button", "dsh-action", "关闭"); close.type = "button"; close.addEventListener("click", () => overlay.remove()); header.append(close); panel.append(header);
     const body = element("div", "dsh-editor-body"); const controls = {};
+    const fieldLocks = { ...(actions.onGetFieldLocks?.(character) || {}) };
+    const lockControls = {};
+    const addLockControl = (key, label) => {
+        const wrap = element("label", "dsh-lock-toggle");
+        const checkbox = element("input"); checkbox.type = "checkbox"; checkbox.checked = fieldLocks[key] === true;
+        const text = element("span", "", "锁定此项：" + label);
+        wrap.append(checkbox, text); lockControls[key] = checkbox; body.append(wrap);
+    };
     const addInput = (key, label, multiline = false) => {
         const wrap = element("label", "dsh-editor-field"); wrap.append(element("span", "", label));
         const input = element(multiline ? "textarea" : "input", "dsh-editor-input");
@@ -37,6 +45,7 @@ function openCharacterEditor(root, character, actions) {
     };
     addInput("name", "姓名"); addInput("identity", "身份"); addInput("thought", "想法", true); addInput("appearance", "当前形象", true);
     addInput("location", "所在位置"); addInput("mood", "情绪"); addInput("relationship", "关系");
+    for (const [key, label] of [["name","姓名"],["identity","身份"],["thought","想法"],["appearance","当前形象"],["location","所在位置"],["mood","情绪"],["relationship","关系"],["fields","全部自定义字段"],["hostMemberId","酒馆成员绑定"],["avatar","头像"]]) addLockControl(key, label);
     addInput("hostMemberId", "酒馆成员 ID（手动绑定）");
     const memberWrap = element("label", "dsh-editor-field dsh-member-picker");
     memberWrap.append(element("span", "", "选择当前群聊成员"));
@@ -82,7 +91,10 @@ function openCharacterEditor(root, character, actions) {
         if (!controls.name.value.trim()) { window.alert("角色姓名不能为空。"); controls.name.focus(); return; }
         const patch = Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.value.trim()]));
         patch.fields = Array.from(fieldsList.children).map(row => ({ label: row._dshLabel.value.trim(), value: row._dshValue.value })).filter(field => field.label && field.value.trim()).slice(0, 100);
-        if (actions.onSaveCharacter(character, patch)) overlay.remove();
+        if (actions.onSaveCharacter(character, patch)) {
+            for (const [key, checkbox] of Object.entries(lockControls)) actions.onSetFieldLock?.(character, key, checkbox.checked);
+            overlay.remove();
+        }
     });
     footer.append(cancel, save); panel.append(body, footer); overlay.append(panel);
     overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
@@ -106,6 +118,8 @@ function renderCharacter(root, character, actions, chatKey) {
     identity.append(avatarWrap);
     const title = element("div", "dsh-character-title");
     title.append(element("h3", "dsh-name", character.name));
+    const activeLocks = actions.onGetFieldLocks?.(character) || {};
+    if (Object.values(activeLocks).some(Boolean)) title.append(element("span", "dsh-lock-indicator", "🔒 部分状态已锁定"));
     if (character.identity) title.append(element("p", "dsh-identity", character.identity));
     const bindingStatus = actions.onGroupBindingStatus?.(character);
     if (bindingStatus) {

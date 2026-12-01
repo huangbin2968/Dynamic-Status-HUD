@@ -76,6 +76,12 @@ function getActions() {
             else refreshHud();
             return ok;
         },
+        onGetFieldLocks(character) { return store.getState().userOverrides?.locks?.[character.id] || {}; },
+        onSetFieldLock(character, key, locked) {
+            const ok = store.setFieldLock(character.id, key, locked);
+            if (ok) refreshHud();
+            return ok;
+        },
         onGroupMembers() { return getActiveGroupMembers(getContext()); },
         onGroupBindingStatus(character) { return getGroupBindingStatus(character, store.getState().characters, getContext()); },
         onClearGroupBinding(character) {

@@ -209,7 +209,7 @@ export function createStatusStore(extensionId) {
             if (locked) {
                 if (!state.userOverrides.locks[id]) state.userOverrides.locks[id] = {};
                 state.userOverrides.locks[id][key] = true;
-                state.userOverrides.edits[id] = { ...(state.userOverrides.edits[id] || {}), [key]: clone(target[key]) };
+                if (Object.prototype.hasOwnProperty.call(target, key)) state.userOverrides.edits[id] = { ...(state.userOverrides.edits[id] || {}), [key]: clone(target[key]) };
             } else {
                 if (state.userOverrides.locks[id]) {
                     delete state.userOverrides.locks[id][key];
