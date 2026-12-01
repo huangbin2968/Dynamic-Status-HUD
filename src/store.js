@@ -105,8 +105,11 @@ export function createStatusStore(extensionId) {
         },
         rebuild(entries) {
             const userOverrides = clone(state.userOverrides || { edits: {}, removed: [] });
+            const userHistory = state.history.filter(item => item.source === "user" || item.type === "backup-restored");
             state = { ...emptyState(chatKey), userOverrides };
             for (const entry of entries) applyInternal(entry.payload, entry.metadata, true);
+            state.history.push(...userHistory);
+            if (state.history.length > HISTORY_LIMIT) state.history.splice(0, state.history.length - HISTORY_LIMIT);
             applyOverrides();
             persist();
             return clone(state);
