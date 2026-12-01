@@ -195,3 +195,46 @@ export function renderHud(root, state, actions) {
     }
     for (const character of characters) content.append(renderCharacter(character, actions, state.chatKey));
 }
+
+function renderInlineCharacter(character) {
+    const card = element("section", "dsh-inline-character");
+    const heading = element("div", "dsh-inline-heading");
+    if (character.avatar) {
+        const avatar = element("img", "dsh-inline-avatar");
+        avatar.alt = character.name + " 头像";
+        avatar.src = character.avatar;
+        avatar.addEventListener("error", () => avatar.remove(), { once: true });
+        heading.append(avatar);
+    }
+    const name = element("strong", "dsh-inline-name", character.name);
+    heading.append(name);
+    if (character.identity) heading.append(element("span", "dsh-inline-identity", character.identity));
+    card.append(heading);
+    const details = element("div", "dsh-inline-details");
+    addDetail(details, "想法", character.thought);
+    addDetail(details, "当前形象", character.appearance);
+    addDetail(details, "位置", character.location);
+    addDetail(details, "情绪", character.mood);
+    addDetail(details, "关系", character.relationship);
+    if (Array.isArray(character.fields)) for (const field of character.fields) addDetail(details, field.label, field.value);
+    if (details.childElementCount) card.append(details);
+    return card;
+}
+
+/** Attach a compact, safe HTML rendering to the matching host chat message. */
+export function renderInlineStatus(messageElement, payload) {
+    if (!messageElement) return false;
+    messageElement.querySelectorAll(":scope > .dsh-inline-status").forEach(node => node.remove());
+    if (!payload || !Array.isArray(payload.characters) || !payload.characters.length) return false;
+    const wrapper = element("section", "dsh-inline-status");
+    wrapper.setAttribute("aria-label", "本条消息的角色状态");
+    const label = element("div", "dsh-inline-label", "✦ 本轮状态");
+    wrapper.append(label);
+    for (const character of payload.characters) {
+        const normalized = character && typeof character.name === "string" ? character : null;
+        if (normalized) wrapper.append(renderInlineCharacter(normalized));
+    }
+    if (!wrapper.querySelector(".dsh-inline-character")) return false;
+    messageElement.append(wrapper);
+    return true;
+}

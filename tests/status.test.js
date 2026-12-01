@@ -81,3 +81,10 @@ test("unlocked avatar can be updated by status payload", () => {
     store.rebuild([{ payload: { ...sample, characters: [{ ...sample.characters[0], avatar: "https://example.com/new.png" }] }, metadata: { messageIndex: 0 } }]);
     assert.equal(store.getState().characters[0].avatar, "https://example.com/new.png");
 });
+
+test("parser selects the latest valid status block in a message", () => {
+    const first = { v: 1, characters: [{ id: "a", name: "A" }] };
+    const latest = { v: 1, characters: [{ id: "b", name: "B" }] };
+    const text = "<status>" + JSON.stringify(first) + "</status> narrative <status>" + JSON.stringify(latest) + "</status>";
+    assert.deepEqual(parseStatusPayload(text), latest);
+});

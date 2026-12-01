@@ -2,7 +2,7 @@ import { eventSource, event_types } from "../../../../scripts/events.js";
 import { getContext } from "../../../../scripts/extensions.js";
 import { parseStatusPayload } from "./src/parser.js";
 import { createStatusStore } from "./src/store.js";
-import { mountHud, renderHud } from "./src/renderer.js";
+import { mountHud, renderHud, renderInlineStatus } from "./src/renderer.js";
 
 const EXTENSION_ID = "dynamic-status-hud";
 const store = createStatusStore(EXTENSION_ID);
@@ -84,14 +84,19 @@ function rebuildFromChat() {
         store.setChat(key);
     }
     const entries = [];
+    const messageElements = Array.from(document.querySelectorAll("#chat .mes"));
+    messageElements.forEach(node => node.querySelectorAll(":scope > .dsh-inline-status").forEach(item => item.remove()));
     for (let index = 0; index < chat.length; index++) {
         const message = chat[index];
         const payload = parseStatusPayload(messageText(message));
         if (!payload) continue;
-        entries.push({ payload, metadata: {
-            messageIndex: index,
-            messageId: message?.mesId ?? message?.id ?? message?.send_date ?? String(index)
-        }});
+        const messageId = message?.mesId ?? message?.id ?? message?.send_date ?? String(index);
+        entries.push({ payload, metadata: { messageIndex: index, messageId } });
+        const hostMessage = messageElements.find(node => {
+            const hostId = node.getAttribute("mesid") ?? node.dataset?.mesid ?? node.getAttribute("data-mesid");
+            return hostId !== null && String(hostId) === String(messageId);
+        }) || messageElements[index];
+        renderInlineStatus(hostMessage, payload);
     }
     store.rebuild(entries);
     refreshHud();

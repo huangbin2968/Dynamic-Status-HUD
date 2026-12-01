@@ -137,3 +137,53 @@
 @media (prefers-reduced-motion: reduce) {
     #dynamic-status-hud .dsh-drawer { transition: none; }
 }
+
+/* Inline status cards are appended to their originating chat message. */
+#chat .dsh-inline-status {
+    clear: both;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 12px 0 4px;
+    padding: 10px;
+    color: #eee5d3;
+    background: linear-gradient(135deg, rgba(45,35,22,.88), rgba(18,16,14,.94));
+    border: 1px solid rgba(216,182,106,.28);
+    border-left: 3px solid #b89550;
+    border-radius: 8px;
+    font-family: Georgia, "Noto Serif SC", serif;
+}
+#chat .dsh-inline-label {
+    color: #d8b66a;
+    font-size: 10px;
+    letter-spacing: .12em;
+}
+#chat .dsh-inline-character {
+    padding-top: 6px;
+    border-top: 1px solid rgba(216,182,106,.13);
+}
+#chat .dsh-inline-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+#chat .dsh-inline-avatar {
+    width: 26px;
+    height: 26px;
+    object-fit: cover;
+    border: 1px solid rgba(216,182,106,.45);
+    border-radius: 50%;
+}
+#chat .dsh-inline-name { color: #f0d89e; font-size: 12px; }
+#chat .dsh-inline-identity { color: #a99b82; font-size: 10px; }
+#chat .dsh-inline-details {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    margin-top: 3px;
+}
+#chat .dsh-inline-details .dsh-detail {
+    grid-template-columns: 68px minmax(0,1fr);
+    padding: 3px 0;
+    font-size: 11px;
+}

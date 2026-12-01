@@ -28,7 +28,7 @@
 - [x] Manual character creation
 - [x] Avatar upload, replacement, and lock
 - [x] Host avatar fallback for the active matching character
-- [ ] Full inline status rendering inside message bubbles
+- [x] Inline status rendering inside originating chat message bubbles
 - [ ] Group-member avatar discovery and mobile visual QA
 
 ## M3 — Settings and data safety
