@@ -34,12 +34,18 @@ function normalizeCharacter(input) {
     return character;
 }
 function findExisting(characters, incoming) {
-    return characters.find(item => item.id === incoming.id || item.name === incoming.name ||
-        (Array.isArray(item.aliases) && item.aliases.includes(incoming.name)) ||
-        (Array.isArray(incoming.aliases) && incoming.aliases.includes(item.name)));
+    const incomingAliases = new Set([incoming.name, ...(incoming.aliases || [])].filter(Boolean));
+    return characters.find(item => {
+        if (item.id === incoming.id || item.name === incoming.name) return true;
+        const existingAliases = new Set([item.name, ...(item.aliases || [])].filter(Boolean));
+        return [...incomingAliases].some(alias => existingAliases.has(alias));
+    });
 }
 function mergeCharacter(previous, incoming) {
-    const merged = { ...previous, ...incoming };
+    const aliases = new Set([...(previous.aliases || []), ...(incoming.aliases || [])]);
+    if (previous.name && previous.name !== incoming.name) aliases.add(previous.name);
+    aliases.delete(incoming.name);
+    const merged = { ...previous, ...incoming, id: previous.id, aliases: [...aliases] };
     for (const key of ["identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar", "aliases", "avatarLocked"]) {
         if (!(key in incoming) && key in previous) merged[key] = previous[key];
     }

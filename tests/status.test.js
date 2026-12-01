@@ -163,3 +163,20 @@ test("user can edit extensible custom fields and invalid fields are rejected", (
     assert.equal(store.updateCharacter("ilya", { fields: [{ label: "", value: "bad" }] }), true);
     assert.deepEqual(store.getState().characters[0].fields, [{ label: "契约", value: "已缔结" }]);
 });
+
+test("renamed character keeps stable identity and matches alias-to-alias", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    store.apply({ v: 1, characters: [{ id: "stable-1", name: "月影", aliases: ["伊莉雅"] }] });
+    store.apply({ v: 1, characters: [{ id: "new-ai-id", name: "伊莉雅·月影", aliases: ["月影", "伊莉雅"] , thought: "身份更新" }] });
+    assert.equal(store.getState().characters.length, 1);
+    assert.equal(store.getState().characters[0].id, "stable-1");
+    assert.equal(store.getState().characters[0].name, "伊莉雅·月影");
+    assert.ok(store.getState().characters[0].aliases.includes("月影"));
+});
+test("alias intersection merges characters with different current names", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    store.apply({ v: 1, characters: [{ id: "a", name: "旅人", aliases: ["银发少女"] }] });
+    store.apply({ v: 1, characters: [{ id: "b", name: "月神使者", aliases: ["银发少女"] }] });
+    assert.equal(store.getState().characters.length, 1);
+    assert.equal(store.getState().characters[0].id, "a");
+});

@@ -45,3 +45,8 @@ The extension reads a JSON object inside a \`<status>\` block.
 ## Legacy compatibility
 
 The parser also recognizes the previous \`<div class="ihud-source">JSON</div>\` envelope.
+
+
+## Identity continuity and aliases
+
+Character identity is matched by stable ID, current name, and alias overlap. When an existing character is renamed or receives a new AI-generated ID, the store preserves the original stable ID and retains the previous name as an alias. This reduces duplicate cards when a character uses a disguise, pseudonym, title, or changes their displayed name. Alias matching should only be used for names that are unambiguous within the current chat; users can correct collisions by editing the character record.
