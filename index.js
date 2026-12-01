@@ -62,6 +62,12 @@ function getActions() {
             }
             refreshHud();
         },
+        onSaveCharacter(character, patch) {
+            const ok = store.updateCharacter(character.id, patch, "user");
+            if (!ok) window.alert("保存角色状态失败，请重试。");
+            else refreshHud();
+            return ok;
+        },
         onEdit(character) {
             const thought = window.prompt("角色想法", character.thought || "");
             if (thought === null) return;
