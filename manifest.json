@@ -7,5 +7,8 @@
   "css": "style.css",
   "author": "huangbin2968",
   "version": "0.7.9",
-  "homePage": "https://github.com/huangbin2968/Dynamic-Status-HUD"
+  "homePage": "https://github.com/huangbin2968/Dynamic-Status-HUD",
+  "hooks": {
+    "activate": "activate"
+  }
 }
