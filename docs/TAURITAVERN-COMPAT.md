@@ -2,10 +2,19 @@
 
 Last reviewed: 2026-12-01
 
-## Verified upstream baseline
+## User-confirmed target environment
 
-- TauriTavern 2.5.1 is the latest stable release found during this review (2026-11-30).
-- TauriTavern 2.5.0 updated the SillyTavern baseline to 1.19.0 and documented the public `getContext().messageFormatter` integration point.
+- Application: TauriTavern 2.5.1
+- Compatibility baseline: SillyTavern 1.19.1
+- Git channel: stable
+- User-reported host revision: main (9e19cdfae304)
+- Author: Darkatse
+
+This is the primary real-instance smoke-test target for the extension. The host version and baseline above were confirmed from the user's installed application information; they are not inferred from the extension repository.
+
+## Upstream integration considerations
+
+- TauriTavern 2.5.0 updated its SillyTavern compatibility baseline and documented the public `getContext().messageFormatter` integration point.
 - TauriTavern has supported opt-in chat DOM virtualization since 2.2.0.
 - The host documents `window.__TAURITAVERN__.api.chatSurface` as an experimental Project Contract, not yet a stable Public Contract. Its ownership decision must be respected; mount/remount lifecycle is not a business message event.
 
@@ -24,12 +33,25 @@ Last reviewed: 2026-12-01
 - `messageFormatter` is documented by the host, but its exact hook registration signature must be validated against the shipped 2.5.1 runtime before using it for status injection.
 - The exact event payloads for edit, swipe, delete and regenerate still require smoke testing in the user's installed host build.
 - DOM virtualization and inline rendering need explicit validation with the user's setting enabled and disabled.
+- The current extension entry point listens to a limited set of message events; event coverage and listener cleanup must be verified before declaring lifecycle integration complete.
 
-## Test matrix
+## Required smoke-test matrix
 
-| Host mode | Expected behavior |
+| Test | Expected result |
 |---|---|
-| SillyTavern / static DOM | Drawer and inline status rendering |
-| TauriTavern 2.5.1 / virtualization off | Drawer and inline rendering; remount observer as fallback |
-| TauriTavern / managed ChatSurface ownership required | Drawer and state history work; inline rendering safely pauses |
-| Chat switch / edit / swipe / delete | Rebuild from canonical chat array; verify event signatures on host |
+| Install/load extension on TauriTavern 2.5.1 stable | No import errors or uncaught initialization errors |
+| Open a normal one-to-one chat | Drawer loads and chat-scoped state is correct |
+| Open a group chat | Member binding resolves only against current group members |
+| Switch between two chats | State and history remain isolated |
+| Receive a message containing a valid status block | Correct message and character state update once |
+| Edit a message containing a status block | Rebuilt state reflects edited content |
+| Swipe/regenerate a message | Old swipe state is not retained; new content is reflected |
+| Delete a message containing a status block | State is rebuilt without the deleted update |
+| Enable chat virtualization and scroll | Inline status decorations attach to the correct mounted message |
+| Disable virtualization | Inline rendering remains correct |
+| Host reports managed ChatSurface ownership | Drawer/state engine remain available; unsafe inline DOM mutation is paused |
+| Reload the application | Settings, snapshots, and character overrides persist |
+
+## Release gate
+
+Do not label the extension TauriTavern 2.5.1 compatible until the required smoke tests above have been performed on the user's installed stable build. Automated Node tests alone do not verify host integration.
