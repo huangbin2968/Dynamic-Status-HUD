@@ -81,3 +81,16 @@
         max-height: 48vh;
     }
 }
+#dynamic-status-hud .dsh-tools, #dynamic-status-hud .dsh-card-controls { display: flex; align-items: center; gap: 6px; }
+#dynamic-status-hud .dsh-action {
+    padding: 3px 7px;
+    color: #cbb98f;
+    background: rgba(216, 182, 106, .06);
+    border: 1px solid rgba(216, 182, 106, .2);
+    border-radius: 5px;
+    font-size: 10px;
+    cursor: pointer;
+}
+#dynamic-status-hud .dsh-action:hover { background: rgba(216, 182, 106, .15); color: #f0d89e; }
+#dynamic-status-hud .dsh-danger { color: #c58d80; border-color: rgba(197, 141, 128, .25); }
+#dynamic-status-hud .dsh-collapse { font-size: 13px; }

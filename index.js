@@ -7,55 +7,87 @@ import { mountHud, renderHud } from "./src/renderer.js";
 const EXTENSION_ID = "dynamic-status-hud";
 const store = createStatusStore(EXTENSION_ID);
 let root = null;
-let lastMessageKey = null;
+let activeChatKey = null;
 
-function getMessageText(message) {
+function messageText(message) {
     if (!message) return "";
     if (typeof message.mes === "string") return message.mes;
     if (typeof message.message === "string") return message.message;
     return "";
 }
 
-function processMessage(message) {
-    const parsed = parseStatusPayload(getMessageText(message));
-    if (!parsed) return;
-    store.apply(parsed);
-    if (root) renderHud(root, store.getState());
+function getChatKey(context) {
+    const character = context?.characterId ?? context?.character?.avatar ?? "solo";
+    const group = context?.groupId ?? context?.group_id ?? "";
+    const chat = context?.chatMetadata?.chat_id ?? context?.chatMetadata?.chatId ?? "";
+    return [group || "character", character, chat || context?.chat?.[0]?.send_date || "default"].join(":");
 }
 
-function refreshFromContext() {
+function getActions() {
+    return {
+        onEdit(character) {
+            const thought = window.prompt("角色想法", character.thought || "");
+            if (thought === null) return;
+            const appearance = window.prompt("当前形象", character.appearance || "");
+            if (appearance === null) return;
+            store.updateCharacter(character.id, { thought, appearance }, "user");
+            refreshHud();
+        },
+        onRemove(character) {
+            if (!window.confirm("从当前聊天的状态栏移除「" + character.name + "」？")) return;
+            store.removeCharacter(character.id, "user");
+            refreshHud();
+        },
+        onExport() { return store.exportBackup(); }
+    };
+}
+
+function refreshHud() {
+    if (root) renderHud(root, store.getState(), getActions());
+}
+
+function rebuildFromChat() {
     const context = getContext();
     const chat = Array.isArray(context?.chat) ? context.chat : [];
-    const message = chat.at(-1);
-    if (!message) return;
-    const key = [chat.length, message.send_date ?? "", getMessageText(message).length].join(":");
-    if (key === lastMessageKey) return;
-    lastMessageKey = key;
-    processMessage(message);
-}
-
-function onMessageReceived(messageId) {
-    const context = getContext();
-    const message = Number.isInteger(messageId) ? context?.chat?.[messageId] : context?.chat?.at(-1);
-    processMessage(message);
+    const key = getChatKey(context);
+    if (key !== activeChatKey) {
+        activeChatKey = key;
+        store.setChat(key);
+    }
+    const entries = [];
+    for (let index = 0; index < chat.length; index++) {
+        const message = chat[index];
+        const payload = parseStatusPayload(messageText(message));
+        if (!payload) continue;
+        entries.push({
+            payload,
+            metadata: {
+                messageIndex: index,
+                messageId: message?.mesId ?? message?.id ?? message?.send_date ?? String(index)
+            }
+        });
+    }
+    store.rebuild(entries);
+    refreshHud();
 }
 
 function initialize() {
     if (root) return;
-    root = mountHud();
-    renderHud(root, store.getState());
-
+    root = mountHud(getActions());
+    rebuildFromChat();
     if (eventSource && event_types?.MESSAGE_RECEIVED) {
-        eventSource.on(event_types.MESSAGE_RECEIVED, onMessageReceived);
+        eventSource.on(event_types.MESSAGE_RECEIVED, rebuildFromChat);
     }
     if (eventSource && event_types?.CHAT_CHANGED) {
-        eventSource.on(event_types.CHAT_CHANGED, () => {
-            lastMessageKey = null;
-            refreshFromContext();
-        });
+        eventSource.on(event_types.CHAT_CHANGED, rebuildFromChat);
     }
-    refreshFromContext();
-    console.info("[Dynamic Status HUD] initialized");
+    if (eventSource && event_types?.MESSAGE_UPDATED) {
+        eventSource.on(event_types.MESSAGE_UPDATED, rebuildFromChat);
+    }
+    if (eventSource && event_types?.MESSAGE_EDITED) {
+        eventSource.on(event_types.MESSAGE_EDITED, rebuildFromChat);
+    }
+    console.info("[Dynamic Status HUD] M1 state engine initialized");
 }
 
 if (document.readyState === "loading") {

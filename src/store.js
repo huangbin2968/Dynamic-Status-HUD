@@ -1,7 +1,12 @@
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 2;
+const HISTORY_LIMIT = 2000;
 
-function safeClone(value) {
+function clone(value) {
     return JSON.parse(JSON.stringify(value));
+}
+
+function emptyState(chatKey) {
+    return { v: STORAGE_VERSION, chatKey, theme: "black-gold", characters: [], history: [], updatedAt: null };
 }
 
 function normalizeCharacter(input) {
@@ -18,62 +23,132 @@ function normalizeCharacter(input) {
             .filter(item => item && typeof item.label === "string" && typeof item.value === "string")
             .map(item => ({ label: item.label, value: item.value }));
     }
+    if (Array.isArray(input.aliases)) character.aliases = input.aliases.filter(x => typeof x === "string");
     if (typeof input.avatar === "string" && /^https?:\/\//i.test(input.avatar)) character.avatar = input.avatar;
     return character;
 }
 
+function findExisting(characters, incoming) {
+    return characters.find(item =>
+        item.id === incoming.id ||
+        item.name === incoming.name ||
+        (Array.isArray(item.aliases) && item.aliases.includes(incoming.name)) ||
+        (Array.isArray(incoming.aliases) && incoming.aliases.includes(item.name))
+    );
+}
+
 function mergeCharacter(previous, incoming) {
     const merged = { ...previous, ...incoming };
-    for (const key of ["identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar"]) {
+    for (const key of ["identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar", "aliases"]) {
         if (!(key in incoming) && key in previous) merged[key] = previous[key];
     }
     return merged;
 }
 
 export function createStatusStore(extensionId) {
-    const storageKey = extensionId + ":state:v" + STORAGE_VERSION;
-    let state = { v: STORAGE_VERSION, theme: "black-gold", characters: [], updatedAt: null };
-    try {
-        const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-        if (saved?.v === STORAGE_VERSION && Array.isArray(saved.characters)) state = saved;
-    } catch (error) {
-        console.warn("[Dynamic Status HUD] saved state could not be read", error);
-    }
+    let chatKey = "unassigned";
+    let state = emptyState(chatKey);
+    const storageKey = () => extensionId + ":state:v" + STORAGE_VERSION + ":" + encodeURIComponent(chatKey);
+
     function persist() {
+        try { localStorage.setItem(storageKey(), JSON.stringify(state)); }
+        catch (error) { console.warn("[Dynamic Status HUD] state could not be saved", error); }
+    }
+
+    function record(type, details = {}) {
+        state.history.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), type, at: new Date().toISOString(), ...details });
+        if (state.history.length > HISTORY_LIMIT) state.history.splice(0, state.history.length - HISTORY_LIMIT);
+    }
+
+    function applyInternal(payload, metadata = {}, shouldRecord = true) {
+        if (!payload || payload.v !== 1 || !Array.isArray(payload.characters)) return false;
+        for (const raw of payload.characters) {
+            const incoming = normalizeCharacter(raw);
+            if (!incoming) continue;
+            const previous = findExisting(state.characters, incoming);
+            if (previous) {
+                const index = state.characters.indexOf(previous);
+                state.characters[index] = mergeCharacter(previous, incoming);
+            } else {
+                state.characters.push(incoming);
+                if (shouldRecord) record("character-created", { characterId: incoming.id, name: incoming.name, source: "ai" });
+            }
+        }
+        if (Array.isArray(payload.removed)) {
+            for (const id of payload.removed.filter(x => typeof x === "string")) {
+                const target = state.characters.find(item => item.id === id || item.name === id);
+                if (!target) continue;
+                state.characters = state.characters.filter(item => item !== target);
+                if (shouldRecord) record("character-removed", { characterId: target.id, name: target.name, source: "ai" });
+            }
+        }
+        if (payload.theme === "black-gold") state.theme = payload.theme;
+        state.updatedAt = new Date().toISOString();
+        if (shouldRecord) record("status-update", { messageId: metadata.messageId ?? null, messageIndex: metadata.messageIndex ?? null });
+        return true;
+    }
+
+    function loadChat(key) {
+        chatKey = String(key || "unassigned");
+        state = emptyState(chatKey);
         try {
-            localStorage.setItem(storageKey, JSON.stringify(state));
+            const saved = JSON.parse(localStorage.getItem(storageKey()) || "null");
+            if (saved?.v === STORAGE_VERSION && saved.chatKey === chatKey && Array.isArray(saved.characters)) state = saved;
         } catch (error) {
-            console.warn("[Dynamic Status HUD] state could not be saved", error);
+            console.warn("[Dynamic Status HUD] saved chat state could not be read", error);
         }
     }
+
     return {
-        getState() { return safeClone(state); },
-        apply(payload) {
-            if (!payload || payload.v !== 1 || !Array.isArray(payload.characters)) return false;
-            const byId = new Map(state.characters.map(character => [character.id, character]));
-            for (const raw of payload.characters) {
-                const incoming = normalizeCharacter(raw);
-                if (!incoming) continue;
-                const previous = byId.get(incoming.id);
-                byId.set(incoming.id, previous ? mergeCharacter(previous, incoming) : incoming);
-            }
-            state = {
-                ...state,
-                theme: payload.theme === "black-gold" ? payload.theme : state.theme,
-                characters: [...byId.values()],
-                updatedAt: new Date().toISOString()
-            };
+        getState() { return clone(state); },
+        setChat(key) { if (String(key || "unassigned") !== chatKey) loadChat(key); },
+        apply(payload, metadata) {
+            const ok = applyInternal(payload, metadata, true);
+            if (ok) persist();
+            return ok;
+        },
+        rebuild(entries) {
+            state = emptyState(chatKey);
+            for (const entry of entries) applyInternal(entry.payload, entry.metadata, true);
+            persist();
+            return clone(state);
+        },
+        updateCharacter(id, patch, source = "user") {
+            const target = state.characters.find(item => item.id === id);
+            if (!target || !patch || typeof patch !== "object") return false;
+            const allowed = ["name", "identity", "thought", "appearance", "location", "mood", "relationship"];
+            for (const key of allowed) if (typeof patch[key] === "string") target[key] = patch[key];
+            record("character-edited", { characterId: id, name: target.name, source });
+            state.updatedAt = new Date().toISOString();
             persist();
             return true;
         },
-        replace(nextState) {
-            if (!nextState || !Array.isArray(nextState.characters)) return false;
-            state = safeClone({ ...nextState, v: STORAGE_VERSION });
+        removeCharacter(id, source = "user") {
+            const target = state.characters.find(item => item.id === id);
+            if (!target) return false;
+            state.characters = state.characters.filter(item => item !== target);
+            record("character-removed", { characterId: id, name: target.name, source });
+            persist();
+            return true;
+        },
+        exportBackup() {
+            return {
+                format: "dynamic-status-hud-backup",
+                version: STORAGE_VERSION,
+                exportedAt: new Date().toISOString(),
+                state: clone(state)
+            };
+        },
+        importBackup(backup) {
+            if (!backup || backup.format !== "dynamic-status-hud-backup" || !backup.state ||
+                !Array.isArray(backup.state.characters) || !Array.isArray(backup.state.history)) return false;
+            state = { ...clone(backup.state), v: STORAGE_VERSION, chatKey };
+            record("backup-restored", { source: "user" });
             persist();
             return true;
         },
         clear() {
-            state = { v: STORAGE_VERSION, theme: "black-gold", characters: [], updatedAt: null };
+            state = emptyState(chatKey);
             persist();
         }
     };

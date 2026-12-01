@@ -13,17 +13,27 @@ function addDetail(container, label, value) {
     container.append(row);
 }
 
-function renderCharacter(character) {
+function renderCharacter(character, actions) {
     const card = element("article", "dsh-character");
     const heading = element("div", "dsh-character-heading");
     const title = element("div", "dsh-character-title");
     title.append(element("h3", "dsh-name", character.name));
     if (character.identity) title.append(element("p", "dsh-identity", character.identity));
     heading.append(title);
+
+    const controls = element("div", "dsh-card-controls");
+    const edit = element("button", "dsh-action", "编辑");
+    edit.type = "button";
+    edit.addEventListener("click", () => actions.onEdit(character));
+    const remove = element("button", "dsh-action dsh-danger", "移除");
+    remove.type = "button";
+    remove.addEventListener("click", () => actions.onRemove(character));
     const toggle = element("button", "dsh-collapse", "−");
     toggle.type = "button";
-    toggle.setAttribute("aria-label", `Toggle ${character.name} details`);
-    heading.append(toggle);
+    toggle.setAttribute("aria-label", "折叠 " + character.name + " 状态");
+    toggle.setAttribute("aria-expanded", "true");
+    controls.append(edit, remove, toggle);
+    heading.append(controls);
     card.append(heading);
 
     const body = element("div", "dsh-character-body");
@@ -32,23 +42,31 @@ function renderCharacter(character) {
     addDetail(body, "所在位置", character.location);
     addDetail(body, "情绪", character.mood);
     addDetail(body, "关系", character.relationship);
-    if (Array.isArray(character.fields)) {
-        for (const field of character.fields) addDetail(body, field.label, field.value);
-    }
-    if (!body.childElementCount) {
-        body.append(element("p", "dsh-empty", "等待该角色的状态数据…"));
-    }
+    if (Array.isArray(character.fields)) for (const field of character.fields) addDetail(body, field.label, field.value);
+    if (!body.childElementCount) body.append(element("p", "dsh-empty", "等待该角色的状态数据…"));
+
     toggle.addEventListener("click", () => {
-        const collapsed = body.hidden;
-        body.hidden = !collapsed;
-        toggle.textContent = collapsed ? "−" : "+";
-        toggle.setAttribute("aria-expanded", String(collapsed));
+        body.hidden = !body.hidden;
+        toggle.textContent = body.hidden ? "+" : "−";
+        toggle.setAttribute("aria-expanded", String(!body.hidden));
     });
     card.append(body);
     return card;
 }
 
-export function mountHud() {
+function downloadBackup(data) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = element("a");
+    link.href = url;
+    link.download = "dynamic-status-hud-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
+
+export function mountHud(actions) {
     let root = document.getElementById("dynamic-status-hud");
     if (root) return root;
     root = element("section", "dsh-hud");
@@ -56,11 +74,15 @@ export function mountHud() {
     root.setAttribute("aria-label", "动态状态栏");
     const header = element("header", "dsh-header");
     const brand = element("div", "dsh-brand");
-    brand.append(element("span", "dsh-mark", "✦"));
-    brand.append(element("span", "dsh-heading", "动态状态栏"));
+    brand.append(element("span", "dsh-mark", "✦"), element("span", "dsh-heading", "动态状态栏"));
+    const tools = element("div", "dsh-tools");
     const count = element("span", "dsh-count", "0 位角色");
     count.dataset.roleCount = "true";
-    header.append(brand, count);
+    const backup = element("button", "dsh-action", "导出");
+    backup.type = "button";
+    backup.addEventListener("click", () => downloadBackup(actions.onExport()));
+    tools.append(count, backup);
+    header.append(brand, tools);
     root.append(header);
     const content = element("div", "dsh-content");
     content.dataset.content = "true";
@@ -69,16 +91,16 @@ export function mountHud() {
     return root;
 }
 
-export function renderHud(root, state) {
+export function renderHud(root, state, actions) {
     if (!root?.isConnected) return;
     const content = root.querySelector("[data-content]");
     const count = root.querySelector("[data-role-count]");
     content.replaceChildren();
     const characters = Array.isArray(state?.characters) ? state.characters : [];
-    count.textContent = `${characters.length} 位角色`;
+    count.textContent = characters.length + " 位角色";
     if (!characters.length) {
         content.append(element("p", "dsh-empty dsh-empty-main", "尚无角色状态。AI 输出 <status> JSON </status> 后将在这里显示。"));
         return;
     }
-    for (const character of characters) content.append(renderCharacter(character));
+    for (const character of characters) content.append(renderCharacter(character, actions));
 }
