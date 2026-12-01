@@ -381,3 +381,45 @@ test("rebuild preserves user edits and field locks while removing deleted AI eve
     assert.equal(store.getState().characters[0].thought, "用户指定想法");
     assert.equal(store.getState().history.some(item => item.messageId === "m2"), false);
 });
+
+
+test("status history records added, changed and removed character fields per message", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    const first = { v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "初始想法" }] };
+    const second = { v: 1, characters: [
+        { id: "ilya", name: "伊莉雅", thought: "更新后的想法", mood: "开心" },
+        { id: "lilith", name: "莉莉丝" }
+    ] };
+    store.rebuild([
+        { payload: first, metadata: { messageId: "m1", messageIndex: 0 } },
+        { payload: second, metadata: { messageId: "m2", messageIndex: 1 } }
+    ]);
+    const event = store.getState().history.find(item => item.type === "status-update" && item.messageId === "m2");
+    assert.ok(event);
+    assert.ok(event.changes.some(change => change.characterId === "ilya" && change.kind === "updated" && change.fields.includes("thought") && change.fields.includes("mood")));
+    assert.ok(event.changes.some(change => change.characterId === "lilith" && change.kind === "added"));
+});
+
+test("status history records character removal after message deletion replay", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    const first = { v: 1, characters: [{ id: "ilya", name: "伊莉雅" }] };
+    const second = { v: 1, characters: [{ id: "ilya", name: "伊莉雅" }, { id: "lilith", name: "莉莉丝" }] };
+    store.rebuild([
+        { payload: first, metadata: { messageId: "m1", messageIndex: 0 } },
+        { payload: second, metadata: { messageId: "m2", messageIndex: 1 } }
+    ]);
+    store.rebuild([{ payload: first, metadata: { messageId: "m1", messageIndex: 0 } }]);
+    const events = store.getState().history.filter(item => item.type === "status-update");
+    assert.ok(events.some(item => item.changes.some(change => change.characterId === "lilith" && change.kind === "removed")));
+});
+
+test("status change details survive backup export and import", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    store.rebuild([{ payload: { v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "想法" }] }, metadata: { messageId: "m1", messageIndex: 0 } }]);
+    const backup = store.exportBackup(); store.clear();
+    assert.equal(store.importBackup(backup), true);
+    const event = store.getState().history.find(item => item.type === "status-update");
+    assert.ok(event);
+    assert.ok(Array.isArray(event.changes));
+    assert.equal(event.changes[0].kind, "added");
+});

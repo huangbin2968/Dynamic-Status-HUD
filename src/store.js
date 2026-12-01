@@ -50,6 +50,27 @@ function findExisting(characters, incoming, blockedAliases = new Set()) {
     });
     return matches.length === 1 ? matches[0] : null;
 }
+function getCharacterDiffs(before, after) {
+    const beforeById = new Map(before.map(item => [item.id, item]));
+    const afterById = new Map(after.map(item => [item.id, item]));
+    const changes = [];
+    for (const [id, current] of afterById) {
+        const previous = beforeById.get(id);
+        if (!previous) {
+            changes.push({ characterId: id, name: current.name, kind: "added", fields: [] });
+            continue;
+        }
+        const changedFields = [];
+        for (const key of [...CHARACTER_TEXT_KEYS, "fields", "avatar", "hostMemberId"]) {
+            if (JSON.stringify(previous[key] ?? null) !== JSON.stringify(current[key] ?? null)) changedFields.push(key);
+        }
+        if (changedFields.length) changes.push({ characterId: id, name: current.name, kind: "updated", fields: changedFields });
+    }
+    for (const [id, previous] of beforeById) {
+        if (!afterById.has(id)) changes.push({ characterId: id, name: previous.name, kind: "removed", fields: [] });
+    }
+    return changes;
+}
 function mergeCharacter(previous, incoming, lockedKeys = []) {
     const aliases = new Set([...(previous.aliases || []), ...(incoming.aliases || [])]);
     if (previous.name && previous.name !== incoming.name) aliases.add(previous.name);
@@ -98,6 +119,7 @@ export function createStatusStore(extensionId) {
     }
     function applyInternal(payload, metadata = {}, shouldRecord = true) {
         if (!payload || payload.v !== 1 || !Array.isArray(payload.characters)) return false;
+        const beforeCharacters = clone(state.characters);
         const incomingCharacters = payload.characters.map(normalizeCharacter).filter(Boolean);
         const aliasCounts = new Map();
         for (const character of incomingCharacters) {
@@ -126,7 +148,7 @@ export function createStatusStore(extensionId) {
         applyOverrides();
         if (THEMES.has(payload.theme)) state.theme = payload.theme;
         state.updatedAt = new Date().toISOString();
-        if (shouldRecord) record("status-update", { messageId: metadata.messageId ?? null, messageIndex: metadata.messageIndex ?? null });
+        if (shouldRecord) record("status-update", { messageId: metadata.messageId ?? null, messageIndex: metadata.messageIndex ?? null, changes: getCharacterDiffs(beforeCharacters, state.characters) });
         return true;
     }
     function loadChat(key) {
@@ -312,6 +334,16 @@ export function createStatusStore(extensionId) {
                 if (typeof item.messageId === "string" || typeof item.messageId === "number") clean.messageId = String(item.messageId).slice(0, 200);
                 if (Number.isInteger(item.messageIndex) && item.messageIndex >= 0) clean.messageIndex = item.messageIndex;
                 if (typeof item.source === "string") clean.source = item.source.slice(0, 40);
+                if (Array.isArray(item.changes)) clean.changes = item.changes.slice(0, 500).filter(change =>
+                    change && typeof change.characterId === "string" &&
+                    ["added", "updated", "removed"].includes(change.kind) &&
+                    Array.isArray(change.fields)
+                ).map(change => ({
+                    characterId: change.characterId.slice(0, 200),
+                    ...(typeof change.name === "string" ? { name: change.name.slice(0, 200) } : {}),
+                    kind: change.kind,
+                    fields: change.fields.filter(key => [...CHARACTER_TEXT_KEYS, "fields", "avatar", "hostMemberId"].includes(key)).slice(0, 20)
+                }));
                 history.push(clean);
             }
             const rawOverrides = incoming.userOverrides && typeof incoming.userOverrides === "object" ? incoming.userOverrides : {};
