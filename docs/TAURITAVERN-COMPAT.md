@@ -29,11 +29,11 @@ This is the primary real-instance smoke-test target for the extension. The host 
 
 ## Known limitations requiring real-instance verification
 
-- The ChatSurface participant API is experimental and is intentionally not implemented by guessing its hook signatures.
+- The ChatSurface Participant v1 contract is implemented through the manifest activation hook; it still requires a real-instance smoke test on TauriTavern 2.5.1.
 - `messageFormatter` is documented by the host, but its exact hook registration signature must be validated against the shipped 2.5.1 runtime before using it for status injection.
 - The exact event payloads for edit, swipe, delete and regenerate still require smoke testing in the user's installed host build.
 - DOM virtualization and inline rendering need explicit validation with the user's setting enabled and disabled.
-- The current extension entry point listens to a limited set of message events; event coverage and listener cleanup must be verified before declaring lifecycle integration complete.
+- The extension subscribes to standard message receive/send/chat-change events plus optional update/edit events. Their availability and payload timing still require smoke testing.
 
 ## Required smoke-test matrix
 
