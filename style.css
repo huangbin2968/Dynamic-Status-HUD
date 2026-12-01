@@ -187,3 +187,47 @@
     padding: 3px 0;
     font-size: 11px;
 }
+
+/* Per-chat history viewer */
+#dynamic-status-hud .dsh-history-overlay {
+    position: fixed;
+    z-index: 10;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background: rgba(0,0,0,.62);
+    pointer-events: auto;
+}
+#dynamic-status-hud .dsh-history-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(560px, 100%);
+    max-height: min(78vh, 720px);
+    color: #eee5d3;
+    background: #17130f;
+    border: 1px solid rgba(216,182,106,.42);
+    border-radius: 12px;
+    box-shadow: 0 18px 60px rgba(0,0,0,.55);
+    overflow: hidden;
+}
+#dynamic-status-hud .dsh-history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 15px;
+    border-bottom: 1px solid rgba(216,182,106,.2);
+}
+#dynamic-status-hud .dsh-history-title { color: #f0d89e; font-size: 14px; }
+#dynamic-status-hud .dsh-history-list { min-height: 90px; overflow: auto; padding: 8px 14px 14px; }
+#dynamic-status-hud .dsh-history-item { padding: 10px 2px; border-bottom: 1px solid rgba(216,182,106,.1); }
+#dynamic-status-hud .dsh-history-item-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#dynamic-status-hud .dsh-history-event { color: #d8b66a; font-size: 12px; }
+#dynamic-status-hud .dsh-history-time { color: #948875; font-size: 10px; text-align: right; }
+#dynamic-status-hud .dsh-history-detail { margin-top: 4px; color: #c9bfad; font-size: 11px; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+    #dynamic-status-hud .dsh-history-overlay { padding: 10px; }
+    #dynamic-status-hud .dsh-history-panel { max-height: 84vh; }
+    #dynamic-status-hud .dsh-history-item-top { align-items: flex-start; flex-direction: column; gap: 3px; }
+}

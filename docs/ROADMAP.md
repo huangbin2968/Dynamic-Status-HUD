@@ -19,7 +19,7 @@
 - [x] Preserve user overrides during message replay
 - [x] Migrate original v1 local state
 - [ ] Verify host event signatures and real chat switching
-- [ ] History browser and manual character creation
+- [x] History browser and manual character creation
 
 ## M2 — Interface (in progress)
 - [x] Right-side tab drawer alongside chat
@@ -33,7 +33,7 @@
 
 ## M3 — Settings and data safety
 - [ ] Settings panel and theme controls
-- [ ] Full history browser
+- [x] Full history browser
 - [ ] Scheduled and versioned snapshots
 - [ ] Import/export and restore validation
 

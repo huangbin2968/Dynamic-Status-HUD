@@ -64,6 +64,7 @@ function getActions() {
             refreshHud();
         },
         onResolveAvatar: resolveHostAvatar,
+        onHistory() { return store.getState().history; },
         onExport() { return store.exportBackup(); },
         onImport(backup) {
             const ok = store.importBackup(backup);

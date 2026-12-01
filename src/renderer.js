@@ -123,6 +123,66 @@ function downloadBackup(data) {
     link.remove();
     URL.revokeObjectURL(url);
 }
+
+function openHistory(root, actions) {
+    root.querySelector(".dsh-history-overlay")?.remove();
+    const overlay = element("div", "dsh-history-overlay");
+    overlay.setAttribute("role", "presentation");
+    const panel = element("section", "dsh-history-panel");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", "状态历史");
+    const header = element("header", "dsh-history-header");
+    header.append(element("strong", "dsh-history-title", "✦ 状态历史"));
+    const close = element("button", "dsh-action", "关闭");
+    close.type = "button";
+    close.addEventListener("click", () => overlay.remove());
+    header.append(close);
+    panel.append(header);
+    const list = element("div", "dsh-history-list");
+    const history = Array.isArray(actions.onHistory?.()) ? actions.onHistory() : [];
+    if (!history.length) {
+        list.append(element("p", "dsh-empty", "当前聊天还没有历史记录。"));
+    } else {
+        const labels = {
+            "status-update": "状态更新",
+            "character-created": "角色创建",
+            "character-removed": "角色移除",
+            "character-edited": "角色编辑",
+            "backup-restored": "备份恢复",
+            "legacy-state-migrated": "旧数据迁移"
+        };
+        for (const item of [...history].reverse()) {
+            const row = element("article", "dsh-history-item");
+            const top = element("div", "dsh-history-item-top");
+            top.append(element("strong", "dsh-history-event", labels[item.type] || "状态事件"));
+            let time = "时间未知";
+            if (item.at) {
+                const parsed = new Date(item.at);
+                if (!Number.isNaN(parsed.getTime())) time = parsed.toLocaleString();
+            }
+            top.append(element("time", "dsh-history-time", time));
+            row.append(top);
+            const detail = item.name || item.characterId || (Number.isInteger(item.messageIndex) ? "消息 #" + (item.messageIndex + 1) : "");
+            if (detail) row.append(element("div", "dsh-history-detail", detail));
+            if (item.type === "status-update" && item.messageId) row.append(element("div", "dsh-history-detail", "消息 ID：" + item.messageId));
+            list.append(row);
+        }
+    }
+    panel.append(list);
+    overlay.append(panel);
+    overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
+    root.append(overlay);
+    close.focus();
+    const onKey = event => {
+        if (event.key === "Escape" && overlay.isConnected) {
+            overlay.remove();
+            document.removeEventListener("keydown", onKey);
+        }
+    };
+    document.addEventListener("keydown", onKey);
+}
+
 export function mountHud(actions) {
     let root = document.getElementById("dynamic-status-hud");
     if (root) return root;
@@ -147,6 +207,9 @@ export function mountHud(actions) {
     const tools = element("div", "dsh-tools");
     const count = element("span", "dsh-count", "0 位角色");
     count.dataset.roleCount = "true";
+    const historyButton = element("button", "dsh-action", "历史");
+    historyButton.type = "button";
+    historyButton.addEventListener("click", () => openHistory(root, actions));
     const add = element("button", "dsh-action", "新增角色");
     add.type = "button";
     add.addEventListener("click", () => actions.onAddCharacter());
@@ -172,7 +235,7 @@ export function mountHud(actions) {
     const close = element("button", "dsh-action dsh-close", "收起");
     close.type = "button";
     close.addEventListener("click", () => tab.click());
-    tools.append(count, add, backup, restore, close, file);
+    tools.append(count, historyButton, add, backup, restore, close, file);
     header.append(brand, tools);
     drawer.append(header);
     const content = element("div", "dsh-content");

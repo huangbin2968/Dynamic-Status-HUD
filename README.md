@@ -17,6 +17,7 @@ A black-and-gold, multi-character dynamic status HUD extension for TauriTavern /
 - Remember drawer visibility and each character card's expanded state.
 - Upload, replace, lock, and clear character avatars.
 - Use the host character avatar when the active roleplay character name matches.
+- Browse per-chat event history in a dedicated history dialog.
 - Import and export JSON backups.
 
 ## Repository layout
@@ -47,4 +48,4 @@ The AI should output a JSON payload in a \`<status>\` block. See [Status Payload
 
 ## Roadmap
 
-The next work items are inline rendering inside message bubbles, history browsing, settings, scheduled backups, and real TauriTavern/SillyTavern compatibility testing.
+The next work items are inline rendering inside message bubbles, settings, scheduled backups, and real TauriTavern/SillyTavern compatibility testing.
