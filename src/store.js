@@ -2,6 +2,9 @@ const STORAGE_VERSION = 2;
 const HISTORY_LIMIT = 2000;
 const SNAPSHOT_LIMIT = 20;
 const MAX_AVATAR_DATA_LENGTH = 2_000_000;
+const MAX_BACKUP_LENGTH = 5_000_000;
+const HISTORY_TYPES = new Set(["status-update", "character-created", "character-removed", "character-edited", "backup-restored", "legacy-state-migrated"]);
+const CHARACTER_TEXT_KEYS = ["name", "identity", "thought", "appearance", "location", "mood", "relationship"];
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function emptyOverrides() { return { edits: {}, removed: [], added: {} }; }
@@ -218,15 +221,64 @@ export function createStatusStore(extensionId) {
             return { format: "dynamic-status-hud-backup", version: STORAGE_VERSION, exportedAt: new Date().toISOString(), state: clone(state) };
         },
         importBackup(backup) {
-            if (!backup || backup.format !== "dynamic-status-hud-backup" || !backup.state ||
-                !Array.isArray(backup.state.characters) || !Array.isArray(backup.state.history)) return false;
-            const imported = clone(backup.state);
-            const oldOverrides = imported.userOverrides || {};
-            state = { ...emptyState(chatKey), ...imported, v: STORAGE_VERSION, chatKey, userOverrides: {
-                edits: oldOverrides.edits || {},
-                removed: Array.isArray(oldOverrides.removed) ? oldOverrides.removed : [],
-                added: oldOverrides.added || {}
-            }};
+            // Validate the complete document before mutating live state.
+            if (!backup || typeof backup !== "object" || backup.format !== "dynamic-status-hud-backup" ||
+                backup.version !== STORAGE_VERSION || !backup.state || typeof backup.state !== "object") return false;
+            let serialized;
+            try { serialized = JSON.stringify(backup); } catch { return false; }
+            if (typeof serialized !== "string" || serialized.length > MAX_BACKUP_LENGTH) return false;
+            const incoming = backup.state;
+            if (incoming.v !== STORAGE_VERSION || !Array.isArray(incoming.characters) ||
+                incoming.characters.length > 500 || !Array.isArray(incoming.history) ||
+                incoming.history.length > HISTORY_LIMIT) return false;
+            const characters = [];
+            const ids = new Set();
+            for (const raw of incoming.characters) {
+                const character = normalizeCharacter(raw);
+                if (!character || ids.has(character.id)) return false;
+                if (character.name.length > 200 || CHARACTER_TEXT_KEYS.some(key => typeof character[key] === "string" && character[key].length > 12000)) return false;
+                if (character.fields && (character.fields.length > 100 || character.fields.some(field => field.label.length > 100 || field.value.length > 4000))) return false;
+                if (character.aliases && character.aliases.length > 100) return false;
+                ids.add(character.id);
+                characters.push(character);
+            }
+            const history = [];
+            for (const item of incoming.history) {
+                if (!item || typeof item !== "object" || typeof item.type !== "string" || !HISTORY_TYPES.has(item.type)) return false;
+                const clean = { type: item.type };
+                if (typeof item.id === "string") clean.id = item.id.slice(0, 100);
+                if (typeof item.at === "string" && !Number.isNaN(Date.parse(item.at))) clean.at = item.at;
+                if (typeof item.characterId === "string") clean.characterId = item.characterId.slice(0, 200);
+                if (typeof item.name === "string") clean.name = item.name.slice(0, 200);
+                if (typeof item.messageId === "string" || typeof item.messageId === "number") clean.messageId = String(item.messageId).slice(0, 200);
+                if (Number.isInteger(item.messageIndex) && item.messageIndex >= 0) clean.messageIndex = item.messageIndex;
+                if (typeof item.source === "string") clean.source = item.source.slice(0, 40);
+                history.push(clean);
+            }
+            const rawOverrides = incoming.userOverrides && typeof incoming.userOverrides === "object" ? incoming.userOverrides : {};
+            const edits = {};
+            if (rawOverrides.edits && typeof rawOverrides.edits === "object" && !Array.isArray(rawOverrides.edits)) {
+                for (const [id, patch] of Object.entries(rawOverrides.edits)) {
+                    if (!ids.has(id) || !patch || typeof patch !== "object" || Array.isArray(patch)) continue;
+                    const clean = {};
+                    for (const key of CHARACTER_TEXT_KEYS) if (typeof patch[key] === "string" && patch[key].length <= 12000) clean[key] = patch[key];
+                    if (typeof patch.avatar === "string" && (patch.avatar === "" || validAvatar(patch.avatar))) clean.avatar = patch.avatar;
+                    if (typeof patch.avatarLocked === "boolean") clean.avatarLocked = patch.avatarLocked;
+                    edits[id] = clean;
+                }
+            }
+            const removed = Array.isArray(rawOverrides.removed) ? [...new Set(rawOverrides.removed.filter(id => typeof id === "string" && id.length <= 200))].slice(0, 500) : [];
+            const added = {};
+            if (rawOverrides.added && typeof rawOverrides.added === "object" && !Array.isArray(rawOverrides.added)) {
+                for (const [id, raw] of Object.entries(rawOverrides.added)) {
+                    const character = normalizeCharacter(raw);
+                    if (character && character.id === id && !ids.has(id)) added[id] = character;
+                }
+            }
+            const theme = incoming.theme === "black-gold" ? "black-gold" : "black-gold";
+            state = { ...emptyState(chatKey), v: STORAGE_VERSION, chatKey, theme, characters, history, userOverrides: { edits, removed, added },
+                updatedAt: typeof incoming.updatedAt === "string" && !Number.isNaN(Date.parse(incoming.updatedAt)) ? incoming.updatedAt : null };
+            applyOverrides();
             record("backup-restored", { source: "user" });
             persist();
             return true;

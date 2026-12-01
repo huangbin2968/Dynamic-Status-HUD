@@ -2,8 +2,8 @@
 
 A black-and-gold, multi-character dynamic status HUD extension for TauriTavern / SillyTavern.
 
-> Current branch: \`dev\` · Development version: \`0.3.0\`  
-> This is an early development build. Host integration has not yet completed real-instance smoke testing.
+> Current branch: \`dev\` · Development version: \`0.5.0\`  
+> This is an development build. Host integration has not yet completed real-instance smoke testing.
 
 ## Current capabilities
 
@@ -20,7 +20,7 @@ A black-and-gold, multi-character dynamic status HUD extension for TauriTavern /
 - Browse per-chat event history in a dedicated history dialog.
 - Configure inline rendering and automatic snapshot intervals.
 - Create up to 20 per-chat versioned snapshots and restore a selected snapshot.
-- Import and export JSON backups.
+- Import and export JSON backups with version, structure, and size validation.
 
 ## Repository layout
 

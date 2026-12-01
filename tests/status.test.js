@@ -115,3 +115,34 @@ test("snapshot retention is capped at twenty versions", () => {
     }
     assert.equal(store.getSnapshots().length, 20);
 });
+
+test("backup import rejects unsupported versions without mutating current state", () => {
+    memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+    const before = store.getState().characters[0].thought;
+    const backup = store.exportBackup(); backup.version = 999;
+    assert.equal(store.importBackup(backup), false);
+    assert.equal(store.getState().characters[0].thought, before);
+});
+test("backup import rejects malformed and duplicate character records", () => {
+    memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+    const malformed = store.exportBackup(); malformed.state.characters[0].name = "";
+    assert.equal(store.importBackup(malformed), false);
+    const duplicate = store.exportBackup(); duplicate.state.characters.push({ ...duplicate.state.characters[0] });
+    assert.equal(store.importBackup(duplicate), false);
+    assert.equal(store.getState().characters.length, 1);
+});
+test("backup import rejects oversized documents and invalid history entries", () => {
+    memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+    const oversized = store.exportBackup(); oversized.padding = "x".repeat(5_000_001);
+    assert.equal(store.importBackup(oversized), false);
+    const invalidHistory = store.exportBackup(); invalidHistory.state.history.push({ type: "script-injection" });
+    assert.equal(store.importBackup(invalidHistory), false);
+});
+test("backup import sanitizes overrides and restores valid data", () => {
+    memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+    const backup = store.exportBackup();
+    backup.state.userOverrides.edits = { ilya: { thought: "已验证", unexpected: "<script>bad()</script>" }, unknown: { thought: "ignored" } };
+    assert.equal(store.importBackup(backup), true);
+    assert.equal(store.getState().characters[0].thought, "已验证");
+    assert.equal(store.getState().characters[0].unexpected, undefined);
+});

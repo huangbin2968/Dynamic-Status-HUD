@@ -318,8 +318,11 @@ export function mountHud(actions) {
         const selected = file.files?.[0];
         if (!selected) return;
         try {
+            if (selected.size > 5_000_000) { window.alert("备份文件超过 5 MB，已拒绝导入。"); return; }
             const parsed = JSON.parse(await selected.text());
-            if (!actions.onImport(parsed)) window.alert("备份文件无效或版本不兼容。");
+            if (!window.confirm("导入备份会替换当前聊天的状态数据。建议先导出当前备份。确定继续吗？")) return;
+            if (!actions.onImport(parsed)) window.alert("备份文件无效、数据不完整或版本不兼容，当前状态未更改。");
+            else window.alert("备份导入成功。");
         } catch { window.alert("无法读取备份文件，请确认它是有效的 JSON。"); }
         file.value = "";
     });

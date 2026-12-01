@@ -37,7 +37,7 @@
 - [x] Full history browser
 - [x] Scheduled and versioned snapshots (20 per chat)
 - [x] Manual snapshot creation and restore
-- [ ] Import/export and restore validation
+- [x] Import/export and restore validation
 
 ## M4 — Update system
 - [ ] Stable / Beta / Alpha channels
