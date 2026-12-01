@@ -1,7 +1,7 @@
 import { eventSource, event_types } from "../../../../scripts/events.js";
 import { getContext } from "../../../../scripts/extensions.js";
 import { parseStatusPayload } from "./src/parser.js";
-import { detectHostCapabilities, getMountedMessageIndex } from "./src/host-compat.js";
+import { detectHostCapabilities, getMountedMessageIndex, isRelevantChatMutation } from "./src/host-compat.js";
 import { getActiveGroupMembers, getGroupBindingStatus, resolveBoundGroupAvatar } from "./src/host-adapter.js";
 import { createStatusStore } from "./src/store.js";
 import { mountHud, renderHud, renderInlineStatus } from "./src/renderer.js";
@@ -190,13 +190,16 @@ function installChatObserver() {
     chatObserver?.disconnect();
     observedChatRoot = chatRoot;
     chatObserver = new MutationObserver(records => {
-        const mountedMessageChanged = records.some(record => Array.from(record.addedNodes).some(node =>
-            node.nodeType === Node.ELEMENT_NODE &&
-            (node.matches?.(".mes") || node.querySelector?.(".mes"))
-        ));
-        if (mountedMessageChanged) scheduleMountedInlineRender();
+        if (records.some(isRelevantChatMutation)) scheduleMountedInlineRender();
     });
-    chatObserver.observe(chatRoot, { childList: true, subtree: true });
+    // Virtualized hosts may reuse an existing .mes node and only change its
+    // mesid or replace descendants. Observe those changes as well as mounts.
+    chatObserver.observe(chatRoot, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["mesid", "data-mesid"]
+    });
 }
 function rebuildFromChat() {
     const context = getContext();
