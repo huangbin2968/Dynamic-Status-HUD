@@ -7,7 +7,8 @@ export function detectHostCapabilities(context = {}, hostWindow = globalThis) {
         managedChatSurface = typeof chatSurface?.isManagedOwnershipRequired === "function" &&
             chatSurface.isManagedOwnershipRequired() === true;
     } catch {
-        managedChatSurface = false;
+        // If the host exposes the ownership contract but it cannot be queried yet, fail closed.
+        managedChatSurface = Boolean(chatSurface);
     }
     return {
         isTauriTavern: Boolean(host),

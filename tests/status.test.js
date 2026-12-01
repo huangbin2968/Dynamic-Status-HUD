@@ -502,5 +502,5 @@ test("host capability detection safely reports optional TauriTavern ChatSurface 
 
 test("host capability detection tolerates missing or throwing experimental APIs", () => {
     const host = { __TAURITAVERN__: { api: { chatSurface: { isManagedOwnershipRequired: () => { throw new Error("not ready"); } } } } };
-    assert.equal(detectHostCapabilities({}, host).managedChatSurface, false);
+    assert.equal(detectHostCapabilities({}, host).managedChatSurface, true);
 });
