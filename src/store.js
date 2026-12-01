@@ -289,6 +289,7 @@ export function createStatusStore(extensionId) {
                     if (!ids.has(id) || !patch || typeof patch !== "object" || Array.isArray(patch)) continue;
                     const clean = {};
                     for (const key of CHARACTER_TEXT_KEYS) if (typeof patch[key] === "string" && patch[key].length <= 12000) clean[key] = patch[key];
+                    if (Array.isArray(patch.fields) && patch.fields.length <= 100 && patch.fields.every(field => field && typeof field.label === "string" && typeof field.value === "string" && field.label.trim() && field.label.length <= 100 && field.value.length <= 4000)) clean.fields = patch.fields.map(field => ({ label: field.label.trim(), value: field.value }));
                     if (typeof patch.avatar === "string" && (patch.avatar === "" || validAvatar(patch.avatar))) clean.avatar = patch.avatar;
                     if (typeof patch.avatarLocked === "boolean") clean.avatarLocked = patch.avatarLocked;
                     edits[id] = clean;
