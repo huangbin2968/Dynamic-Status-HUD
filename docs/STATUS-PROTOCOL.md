@@ -1,6 +1,6 @@
 # Status Payload Protocol v1
 
-The extension reads JSON inside a \`<status>\` block.
+The extension reads a JSON object inside a \`<status>\` block.
 
 \`\`\`xml
 <status>
@@ -15,6 +15,7 @@ The extension reads JSON inside a \`<status>\` block.
       "identity": "月神殿祭司助理",
       "thought": "希望今天也能与旅伴同行。",
       "appearance": "银白长发，深色礼裙，神情平静",
+      "avatar": "https://example.invalid/ilya.png",
       "fields": [{ "label": "好感", "value": "52" }]
     }
   ],
@@ -23,16 +24,23 @@ The extension reads JSON inside a \`<status>\` block.
 </status>
 \`\`\`
 
+## Character fields
+
+- \`id\` is the stable identifier. Keep it unchanged when a character changes their name, disguise, or title.
+- \`name\` is the currently displayed name. \`aliases\` helps the extension match a renamed character to an existing card.
+- \`identity\`, \`thought\`, \`appearance\`, \`location\`, \`mood\`, and \`relationship\` are optional text fields.
+- \`fields\` is an extensible list of string \`label\` / \`value\` pairs for story-specific status.
+- \`avatar\` may be an HTTPS image URL. A user-uploaded avatar takes priority while its lock is enabled.
+
 ## Update semantics
 
 - \`v\` must be \`1\`; \`characters\` must be an array.
-- Use stable \`id\` values. Names and \`aliases\` can change without creating duplicate cards.
 - Omitted properties mean unchanged. Empty strings explicitly clear supported text fields.
 - An empty \`characters\` array does not remove existing characters.
 - Remove characters only by listing their stable IDs in \`removed\`.
-- \`fields\` is extensible and accepts string \`label\` and \`value\` pairs.
 - Text is rendered as text; HTML and scripts are never executed.
-- Each chat has a separate local state namespace. The current chat is replayed from its messages so edits and swipes can be reflected.
+- Each chat has a separate local state namespace. Current chat messages are replayed after edits/swipes.
+- User edits, manually created cards, and user-removed card choices are retained as local overrides.
 
 ## Legacy compatibility
 
