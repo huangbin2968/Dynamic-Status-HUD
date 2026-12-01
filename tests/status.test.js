@@ -180,3 +180,26 @@ test("alias intersection merges characters with different current names", () => 
     assert.equal(store.getState().characters.length, 1);
     assert.equal(store.getState().characters[0].id, "a");
 });
+
+test("ambiguous shared alias does not merge two existing characters", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    store.apply({ v: 1, characters: [
+        { id: "a", name: "角色甲", aliases: ["殿下"] },
+        { id: "b", name: "角色乙", aliases: ["殿下"] }
+    ] });
+    store.apply({ v: 1, characters: [{ id: "c", name: "神秘来客", aliases: ["殿下"] }] });
+    const characters = store.getState().characters;
+    assert.equal(characters.length, 3);
+    assert.deepEqual(characters.map(item => item.id), ["a", "b", "c"]);
+});
+test("stable ID takes precedence over a conflicting alias match", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    store.apply({ v: 1, characters: [
+        { id: "stable-a", name: "角色甲", aliases: ["同一个称号"] },
+        { id: "stable-b", name: "角色乙", aliases: ["另一个称号"] }
+    ] });
+    store.apply({ v: 1, characters: [{ id: "stable-b", name: "角色乙新名", aliases: ["同一个称号"] }] });
+    const characters = store.getState().characters;
+    assert.equal(characters.length, 2);
+    assert.equal(characters.find(item => item.id === "stable-b").name, "角色乙新名");
+});

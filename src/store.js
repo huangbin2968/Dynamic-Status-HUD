@@ -34,12 +34,20 @@ function normalizeCharacter(input) {
     return character;
 }
 function findExisting(characters, incoming) {
+    // Stable IDs and exact current names are authoritative.
+    const byId = characters.find(item => item.id === incoming.id);
+    if (byId) return byId;
+    const byName = characters.find(item => item.name === incoming.name);
+    if (byName) return byName;
+
+    // Alias matches are weaker: only merge when exactly one character matches.
+    // An ambiguous shared title/nickname must never silently merge two people.
     const incomingAliases = new Set([incoming.name, ...(incoming.aliases || [])].filter(Boolean));
-    return characters.find(item => {
-        if (item.id === incoming.id || item.name === incoming.name) return true;
+    const matches = characters.filter(item => {
         const existingAliases = new Set([item.name, ...(item.aliases || [])].filter(Boolean));
         return [...incomingAliases].some(alias => existingAliases.has(alias));
     });
+    return matches.length === 1 ? matches[0] : null;
 }
 function mergeCharacter(previous, incoming) {
     const aliases = new Set([...(previous.aliases || []), ...(incoming.aliases || [])]);
