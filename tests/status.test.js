@@ -203,3 +203,20 @@ test("stable ID takes precedence over a conflicting alias match", () => {
     assert.equal(characters.length, 2);
     assert.equal(characters.find(item => item.id === "stable-b").name, "角色乙新名");
 });
+
+
+test("user can rename a character without changing its stable ID", () => {
+ memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+ assert.equal(store.updateCharacter("ilya", { name: "伊莉雅·月影", identity: "月神殿祭司助理" }), true);
+ assert.equal(store.getState().characters[0].id, "ilya");
+ assert.equal(store.getState().characters[0].name, "伊莉雅·月影");
+ store.rebuild([{ payload: sample, metadata: { messageIndex: 0 } }]);
+ assert.equal(store.getState().characters[0].name, "伊莉雅·月影");
+});
+test("custom fields survive backup export and import", () => {
+ memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+ store.updateCharacter("ilya", { fields: [{ label: "契约", value: "月之誓约" }] });
+ const backup = store.exportBackup(); store.clear();
+ assert.equal(store.importBackup(backup), true);
+ assert.deepEqual(store.getState().characters[0].fields, [{ label: "契约", value: "月之誓约" }]);
+});

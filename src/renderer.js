@@ -20,7 +20,49 @@ function addDetail(container, label, value) {
 function initials(name) {
     return Array.from(String(name || "?").trim()).slice(0, 2).join("") || "?";
 }
-function renderCharacter(character, actions, chatKey) {
+function openCharacterEditor(root, character, actions) {
+    root.querySelector(".dsh-editor-overlay")?.remove();
+    const overlay = element("div", "dsh-history-overlay dsh-editor-overlay");
+    const panel = element("section", "dsh-history-panel dsh-editor-panel");
+    panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); panel.setAttribute("aria-label", "编辑角色状态");
+    const header = element("header", "dsh-history-header");
+    header.append(element("strong", "dsh-history-title", "✦ 编辑角色"));
+    const close = element("button", "dsh-action", "关闭"); close.type = "button"; close.addEventListener("click", () => overlay.remove()); header.append(close); panel.append(header);
+    const body = element("div", "dsh-editor-body"); const controls = {};
+    const addInput = (key, label, multiline = false) => {
+        const wrap = element("label", "dsh-editor-field"); wrap.append(element("span", "", label));
+        const input = element(multiline ? "textarea" : "input", "dsh-editor-input");
+        if (!multiline) input.type = "text"; input.value = typeof character[key] === "string" ? character[key] : ""; input.rows = multiline ? 3 : 1;
+        controls[key] = input; wrap.append(input); body.append(wrap);
+    };
+    addInput("name", "姓名"); addInput("identity", "身份"); addInput("thought", "想法", true); addInput("appearance", "当前形象", true);
+    addInput("location", "所在位置"); addInput("mood", "情绪"); addInput("relationship", "关系");
+    body.append(element("div", "dsh-editor-section-title", "自定义状态字段"));
+    const fieldsList = element("div", "dsh-editor-fields");
+    const addField = (field = {}) => {
+        const row = element("div", "dsh-editor-field-row");
+        const label = element("input", "dsh-editor-input"); label.type = "text"; label.placeholder = "字段名称"; label.maxLength = 100; label.value = typeof field.label === "string" ? field.label : "";
+        const value = element("textarea", "dsh-editor-input"); value.placeholder = "字段内容"; value.rows = 2; value.value = typeof field.value === "string" ? field.value : "";
+        const remove = element("button", "dsh-action dsh-danger", "删除"); remove.type = "button"; remove.addEventListener("click", () => row.remove());
+        row.append(label, value, remove); row._dshLabel = label; row._dshValue = value; fieldsList.append(row);
+    };
+    for (const field of (Array.isArray(character.fields) ? character.fields : [])) addField(field);
+    const add = element("button", "dsh-action", "＋ 添加字段"); add.type = "button"; add.addEventListener("click", () => addField());
+    body.append(fieldsList, add);
+    const footer = element("footer", "dsh-editor-footer");
+    const cancel = element("button", "dsh-action", "取消"); cancel.type = "button"; cancel.addEventListener("click", () => overlay.remove());
+    const save = element("button", "dsh-action dsh-settings-save", "保存修改"); save.type = "button";
+    save.addEventListener("click", () => {
+        if (!controls.name.value.trim()) { window.alert("角色姓名不能为空。"); controls.name.focus(); return; }
+        const patch = Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.value.trim()]));
+        patch.fields = Array.from(fieldsList.children).map(row => ({ label: row._dshLabel.value.trim(), value: row._dshValue.value })).filter(field => field.label && field.value.trim()).slice(0, 100);
+        if (actions.onSaveCharacter(character, patch)) overlay.remove();
+    });
+    footer.append(cancel, save); panel.append(body, footer); overlay.append(panel);
+    overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
+    root.append(overlay); controls.name.focus();
+}
+function renderCharacter(root, character, actions, chatKey) {
     const card = element("article", "dsh-character");
     const heading = element("div", "dsh-character-heading");
     const identity = element("div", "dsh-card-identity");
@@ -44,7 +86,7 @@ function renderCharacter(character, actions, chatKey) {
     const controls = element("div", "dsh-card-controls");
     const edit = element("button", "dsh-action", "编辑");
     edit.type = "button";
-    edit.addEventListener("click", () => actions.onEdit(character));
+    edit.addEventListener("click", () => openCharacterEditor(root, character, actions));
     const remove = element("button", "dsh-action dsh-danger", "移除");
     remove.type = "button";
     remove.addEventListener("click", () => actions.onRemove(character));
@@ -409,7 +451,7 @@ export function renderHud(root, state, actions) {
         content.append(element("p", "dsh-empty dsh-empty-main", "尚无角色状态。AI 输出 <status> JSON </status> 后将在这里显示。"));
         return;
     }
-    for (const character of characters) content.append(renderCharacter(character, actions, state.chatKey));
+    for (const character of characters) content.append(renderCharacter(root, character, actions, state.chatKey));
 }
 
 function renderInlineCharacter(character) {

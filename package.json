@@ -1,6 +1,6 @@
 {
   "name": "dynamic-status-hud",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "private": true,
   "type": "module",
   "description": "Multi-character dynamic status HUD extension for TauriTavern and SillyTavern",

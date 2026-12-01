@@ -346,3 +346,15 @@
 #dynamic-status-hud .dsh-history-search { grid-column: 1 / -1; width: 100%; box-sizing: border-box; min-height: 36px; border: 1px solid rgba(216,182,106,.28); border-radius: 7px; padding: 7px 10px; color: #eee5d3; background: rgba(10,9,8,.65); }
 #dynamic-status-hud .dsh-history-search:focus, #dynamic-status-hud .dsh-history-filters select:focus { outline: 2px solid rgba(216,182,106,.55); outline-offset: 1px; }
 @media (max-width: 420px) { #dynamic-status-hud .dsh-history-filters { grid-template-columns: 1fr; } #dynamic-status-hud .dsh-history-search { grid-column: auto; } }
+
+
+#dynamic-status-hud .dsh-editor-panel { width: min(620px, 100%); }
+#dynamic-status-hud .dsh-editor-body { padding: 14px; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#dynamic-status-hud .dsh-editor-field { display: flex; min-width: 0; flex-direction: column; gap: 5px; color: #bca77d; font-size: 11px; }
+#dynamic-status-hud .dsh-editor-field:nth-child(-n+4) { grid-column: 1 / -1; }
+#dynamic-status-hud .dsh-editor-input { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px; color: #eee5d3; background: #211b14; border: 1px solid rgba(216,182,106,.25); border-radius: 6px; font: inherit; font-size: 12px; resize: vertical; }
+#dynamic-status-hud .dsh-editor-section-title { grid-column: 1 / -1; color: #d8b66a; font-size: 12px; padding-top: 8px; }
+#dynamic-status-hud .dsh-editor-fields { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 7px; }
+#dynamic-status-hud .dsh-editor-field-row { display: grid; grid-template-columns: minmax(90px,.7fr) minmax(0,1.3fr) auto; align-items: start; gap: 6px; }
+#dynamic-status-hud .dsh-editor-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 0 14px 14px; }
+@media (max-width: 480px) { #dynamic-status-hud .dsh-editor-body { grid-template-columns: 1fr; } #dynamic-status-hud .dsh-editor-field, #dynamic-status-hud .dsh-editor-field:nth-child(n) { grid-column: 1; } #dynamic-status-hud .dsh-editor-field-row { grid-template-columns: 1fr; } }
