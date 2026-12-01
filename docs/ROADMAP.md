@@ -29,7 +29,7 @@
 - [x] Avatar upload, replacement, and lock
 - [x] Host avatar fallback for the active matching character
 - [x] Inline status rendering inside originating chat message bubbles
-- [ ] Group-member avatar discovery and mobile visual QA\n- [ ] Implement the experimental ChatSurface participant contract after protocol-level review and host smoke tests
+- [ ] Group-member avatar discovery and mobile visual QA\n- [x] Register ChatSurface Participant v1 through the manifest activation hook and render committed message content through the managed lifecycle
 
 ## M3 — Settings and data safety
 - [x] Settings panel for inline rendering and automatic snapshot intervals
