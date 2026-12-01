@@ -139,20 +139,63 @@ function openHistory(root, actions) {
     close.addEventListener("click", () => overlay.remove());
     header.append(close);
     panel.append(header);
-    const list = element("div", "dsh-history-list");
+
     const history = Array.isArray(actions.onHistory?.()) ? actions.onHistory() : [];
-    if (!history.length) {
-        list.append(element("p", "dsh-empty", "当前聊天还没有历史记录。"));
-    } else {
-        const labels = {
-            "status-update": "状态更新",
-            "character-created": "角色创建",
-            "character-removed": "角色移除",
-            "character-edited": "角色编辑",
-            "backup-restored": "备份恢复",
-            "legacy-state-migrated": "旧数据迁移"
-        };
-        for (const item of [...history].reverse()) {
+    const characters = Array.isArray(actions.onCharacters?.()) ? actions.onCharacters() : [];
+    const filters = element("div", "dsh-history-filters");
+    const characterFilter = element("select", "dsh-setting-select");
+    characterFilter.setAttribute("aria-label", "按角色筛选历史");
+    const allOption = element("option", "", "全部角色");
+    allOption.value = "";
+    characterFilter.append(allOption);
+    for (const character of characters) {
+        const option = element("option", "", character.name);
+        option.value = character.id;
+        characterFilter.append(option);
+    }
+    const typeFilter = element("select", "dsh-setting-select");
+    typeFilter.setAttribute("aria-label", "按事件类型筛选历史");
+    for (const [value, label] of [["", "全部事件"], ["status-update", "状态更新"], ["character-created", "角色创建"], ["character-edited", "角色编辑"], ["character-removed", "角色移除"], ["backup-restored", "备份恢复"], ["legacy-state-migrated", "旧数据迁移"]]) {
+        const option = element("option", "", label);
+        option.value = value;
+        typeFilter.append(option);
+    }
+    const search = element("input", "dsh-history-search");
+    search.type = "search";
+    search.placeholder = "搜索角色、事件或消息 ID…";
+    search.setAttribute("aria-label", "搜索状态历史");
+    filters.append(characterFilter, typeFilter, search);
+    panel.append(filters);
+
+    const list = element("div", "dsh-history-list");
+    const labels = {
+        "status-update": "状态更新",
+        "character-created": "角色创建",
+        "character-removed": "角色移除",
+        "character-edited": "角色编辑",
+        "backup-restored": "备份恢复",
+        "legacy-state-migrated": "旧数据迁移"
+    };
+    const renderList = () => {
+        list.replaceChildren();
+        const selectedCharacter = characterFilter.value;
+        const selectedType = typeFilter.value;
+        const query = search.value.trim().toLocaleLowerCase();
+        const filtered = [...history].reverse().filter(item => {
+            if (selectedCharacter && item.characterId !== selectedCharacter) return false;
+            if (selectedType && item.type !== selectedType) return false;
+            if (query) {
+                const haystack = [item.name, item.characterId, item.messageId, item.type, labels[item.type], item.source]
+                    .filter(Boolean).join(" ").toLocaleLowerCase();
+                if (!haystack.includes(query)) return false;
+            }
+            return true;
+        });
+        if (!filtered.length) {
+            list.append(element("p", "dsh-empty", history.length ? "没有符合筛选条件的记录。" : "当前聊天还没有历史记录。"));
+            return;
+        }
+        for (const item of filtered) {
             const row = element("article", "dsh-history-item");
             const top = element("div", "dsh-history-item-top");
             top.append(element("strong", "dsh-history-event", labels[item.type] || "状态事件"));
@@ -168,7 +211,11 @@ function openHistory(root, actions) {
             if (item.type === "status-update" && item.messageId) row.append(element("div", "dsh-history-detail", "消息 ID：" + item.messageId));
             list.append(row);
         }
-    }
+    };
+    characterFilter.addEventListener("change", renderList);
+    typeFilter.addEventListener("change", renderList);
+    search.addEventListener("input", renderList);
+    renderList();
     panel.append(list);
     overlay.append(panel);
     overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
@@ -182,7 +229,6 @@ function openHistory(root, actions) {
     };
     document.addEventListener("keydown", onKey);
 }
-
 
 function openSettings(root, actions) {
     root.querySelector(".dsh-settings-overlay")?.remove();

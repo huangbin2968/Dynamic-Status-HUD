@@ -339,3 +339,10 @@
 #chat .dsh-inline-status[data-theme="violet"] .dsh-inline-name { color: #ddc5f5; }
 #chat .dsh-inline-status[data-theme="violet"] .dsh-inline-identity,
 #chat .dsh-inline-status[data-theme="violet"] .dsh-inline-details .dsh-detail-label { color: #b99bd8; }
+
+
+/* Search and filter controls for per-character history */
+#dynamic-status-hud .dsh-history-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 14px 4px; }
+#dynamic-status-hud .dsh-history-search { grid-column: 1 / -1; width: 100%; box-sizing: border-box; min-height: 36px; border: 1px solid rgba(216,182,106,.28); border-radius: 7px; padding: 7px 10px; color: #eee5d3; background: rgba(10,9,8,.65); }
+#dynamic-status-hud .dsh-history-search:focus, #dynamic-status-hud .dsh-history-filters select:focus { outline: 2px solid rgba(216,182,106,.55); outline-offset: 1px; }
+@media (max-width: 420px) { #dynamic-status-hud .dsh-history-filters { grid-template-columns: 1fr; } #dynamic-status-hud .dsh-history-search { grid-column: auto; } }
