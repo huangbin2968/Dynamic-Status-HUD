@@ -4,15 +4,12 @@ function element(tag, className, text) {
     if (text !== undefined) node.textContent = text;
     return node;
 }
-
 function addDetail(container, label, value) {
     if (typeof value !== "string" || !value.trim()) return;
     const row = element("div", "dsh-detail");
-    row.append(element("span", "dsh-detail-label", label));
-    row.append(element("span", "dsh-detail-value", value));
+    row.append(element("span", "dsh-detail-label", label), element("span", "dsh-detail-value", value));
     container.append(row);
 }
-
 function renderCharacter(character, actions) {
     const card = element("article", "dsh-character");
     const heading = element("div", "dsh-character-heading");
@@ -20,7 +17,6 @@ function renderCharacter(character, actions) {
     title.append(element("h3", "dsh-name", character.name));
     if (character.identity) title.append(element("p", "dsh-identity", character.identity));
     heading.append(title);
-
     const controls = element("div", "dsh-card-controls");
     const edit = element("button", "dsh-action", "编辑");
     edit.type = "button";
@@ -35,7 +31,6 @@ function renderCharacter(character, actions) {
     controls.append(edit, remove, toggle);
     heading.append(controls);
     card.append(heading);
-
     const body = element("div", "dsh-character-body");
     addDetail(body, "想法", character.thought);
     addDetail(body, "当前形象", character.appearance);
@@ -44,7 +39,6 @@ function renderCharacter(character, actions) {
     addDetail(body, "关系", character.relationship);
     if (Array.isArray(character.fields)) for (const field of character.fields) addDetail(body, field.label, field.value);
     if (!body.childElementCount) body.append(element("p", "dsh-empty", "等待该角色的状态数据…"));
-
     toggle.addEventListener("click", () => {
         body.hidden = !body.hidden;
         toggle.textContent = body.hidden ? "+" : "−";
@@ -53,7 +47,6 @@ function renderCharacter(character, actions) {
     card.append(body);
     return card;
 }
-
 function downloadBackup(data) {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -65,7 +58,6 @@ function downloadBackup(data) {
     link.remove();
     URL.revokeObjectURL(url);
 }
-
 export function mountHud(actions) {
     let root = document.getElementById("dynamic-status-hud");
     if (root) return root;
@@ -81,7 +73,23 @@ export function mountHud(actions) {
     const backup = element("button", "dsh-action", "导出");
     backup.type = "button";
     backup.addEventListener("click", () => downloadBackup(actions.onExport()));
-    tools.append(count, backup);
+    const restore = element("button", "dsh-action", "导入");
+    restore.type = "button";
+    const file = element("input");
+    file.type = "file";
+    file.accept = "application/json,.json";
+    file.hidden = true;
+    file.addEventListener("change", async () => {
+        const selected = file.files?.[0];
+        if (!selected) return;
+        try {
+            const parsed = JSON.parse(await selected.text());
+            if (!actions.onImport(parsed)) window.alert("备份文件无效或版本不兼容。");
+        } catch { window.alert("无法读取备份文件，请确认它是有效的 JSON。"); }
+        file.value = "";
+    });
+    restore.addEventListener("click", () => file.click());
+    tools.append(count, backup, restore, file);
     header.append(brand, tools);
     root.append(header);
     const content = element("div", "dsh-content");
@@ -90,7 +98,6 @@ export function mountHud(actions) {
     document.body.append(root);
     return root;
 }
-
 export function renderHud(root, state, actions) {
     if (!root?.isConnected) return;
     const content = root.querySelector("[data-content]");

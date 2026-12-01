@@ -15,14 +15,12 @@ function messageText(message) {
     if (typeof message.message === "string") return message.message;
     return "";
 }
-
 function getChatKey(context) {
     const character = context?.characterId ?? context?.character?.avatar ?? "solo";
     const group = context?.groupId ?? context?.group_id ?? "";
     const chat = context?.chatMetadata?.chat_id ?? context?.chatMetadata?.chatId ?? "";
     return [group || "character", character, chat || context?.chat?.[0]?.send_date || "default"].join(":");
 }
-
 function getActions() {
     return {
         onEdit(character) {
@@ -38,14 +36,17 @@ function getActions() {
             store.removeCharacter(character.id, "user");
             refreshHud();
         },
-        onExport() { return store.exportBackup(); }
+        onExport() { return store.exportBackup(); },
+        onImport(backup) {
+            const ok = store.importBackup(backup);
+            if (ok) refreshHud();
+            return ok;
+        }
     };
 }
-
 function refreshHud() {
     if (root) renderHud(root, store.getState(), getActions());
 }
-
 function rebuildFromChat() {
     const context = getContext();
     const chat = Array.isArray(context?.chat) ? context.chat : [];
@@ -59,39 +60,23 @@ function rebuildFromChat() {
         const message = chat[index];
         const payload = parseStatusPayload(messageText(message));
         if (!payload) continue;
-        entries.push({
-            payload,
-            metadata: {
-                messageIndex: index,
-                messageId: message?.mesId ?? message?.id ?? message?.send_date ?? String(index)
-            }
-        });
+        entries.push({ payload, metadata: {
+            messageIndex: index,
+            messageId: message?.mesId ?? message?.id ?? message?.send_date ?? String(index)
+        }});
     }
     store.rebuild(entries);
     refreshHud();
 }
-
 function initialize() {
     if (root) return;
     root = mountHud(getActions());
     rebuildFromChat();
-    if (eventSource && event_types?.MESSAGE_RECEIVED) {
-        eventSource.on(event_types.MESSAGE_RECEIVED, rebuildFromChat);
-    }
-    if (eventSource && event_types?.CHAT_CHANGED) {
-        eventSource.on(event_types.CHAT_CHANGED, rebuildFromChat);
-    }
-    if (eventSource && event_types?.MESSAGE_UPDATED) {
-        eventSource.on(event_types.MESSAGE_UPDATED, rebuildFromChat);
-    }
-    if (eventSource && event_types?.MESSAGE_EDITED) {
-        eventSource.on(event_types.MESSAGE_EDITED, rebuildFromChat);
-    }
+    if (eventSource && event_types?.MESSAGE_RECEIVED) eventSource.on(event_types.MESSAGE_RECEIVED, rebuildFromChat);
+    if (eventSource && event_types?.CHAT_CHANGED) eventSource.on(event_types.CHAT_CHANGED, rebuildFromChat);
+    if (eventSource && event_types?.MESSAGE_UPDATED) eventSource.on(event_types.MESSAGE_UPDATED, rebuildFromChat);
+    if (eventSource && event_types?.MESSAGE_EDITED) eventSource.on(event_types.MESSAGE_EDITED, rebuildFromChat);
     console.info("[Dynamic Status HUD] M1 state engine initialized");
 }
-
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initialize, { once: true });
-} else {
-    initialize();
-}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize, { once: true });
+else initialize();
