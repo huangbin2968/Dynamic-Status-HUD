@@ -208,6 +208,18 @@ function openSettings(root, actions) {
     inline.checked = Boolean(current.inlineEnabled);
     inlineRow.append(inlineText, inline);
     body.append(inlineRow);
+    const themeRow = element("label", "dsh-setting-row");
+    const themeText = element("span", "dsh-setting-copy");
+    themeText.append(element("strong", "", "界面主题"), element("small", "", "同步应用到状态抽屉和聊天内嵌卡片"));
+    const theme = element("select", "dsh-setting-select");
+    for (const [value, label] of [["black-gold", "黑金幻想"], ["moon-blue", "月夜深蓝"], ["violet", "秘境暗紫"]]) {
+        const option = element("option", "", label);
+        option.value = value;
+        theme.append(option);
+    }
+    theme.value = current.theme || "black-gold";
+    themeRow.append(themeText, theme);
+    body.append(themeRow);
     const backupRow = element("label", "dsh-setting-row");
     const backupText = element("span", "dsh-setting-copy");
     backupText.append(element("strong", "", "自动快照"), element("small", "", "按所选周期保存当前聊天的状态和历史"));
@@ -259,7 +271,7 @@ function openSettings(root, actions) {
     const save = element("button", "dsh-action dsh-settings-save", "保存设置");
     save.type = "button";
     save.addEventListener("click", () => {
-        actions.onSaveSettings?.({ inlineEnabled: inline.checked, autoSnapshotHours: Number(interval.value) });
+        actions.onSaveSettings?.({ inlineEnabled: inline.checked, autoSnapshotHours: Number(interval.value), theme: theme.value });
         overlay.remove();
     });
     footer.append(save);
@@ -380,11 +392,12 @@ function renderInlineCharacter(character) {
 }
 
 /** Attach a compact, safe HTML rendering to the matching host chat message. */
-export function renderInlineStatus(messageElement, payload) {
+export function renderInlineStatus(messageElement, payload, theme = "black-gold") {
     if (!messageElement) return false;
     messageElement.querySelectorAll(":scope > .dsh-inline-status").forEach(node => node.remove());
     if (!payload || !Array.isArray(payload.characters) || !payload.characters.length) return false;
     const wrapper = element("section", "dsh-inline-status");
+    wrapper.dataset.theme = ["black-gold", "moon-blue", "violet"].includes(theme) ? theme : "black-gold";
     wrapper.setAttribute("aria-label", "本条消息的角色状态");
     const label = element("div", "dsh-inline-label", "✦ 本轮状态");
     wrapper.append(label);

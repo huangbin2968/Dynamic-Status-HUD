@@ -2,7 +2,7 @@
 
 A black-and-gold, multi-character dynamic status HUD extension for TauriTavern / SillyTavern.
 
-> Current branch: \`dev\` · Development version: \`0.5.0\`  
+> Current branch: \`dev\` · Development version: \`0.6.0\`  
 > This is an development build. Host integration has not yet completed real-instance smoke testing.
 
 ## Current capabilities
@@ -18,7 +18,7 @@ A black-and-gold, multi-character dynamic status HUD extension for TauriTavern /
 - Upload, replace, lock, and clear character avatars.
 - Use the host character avatar when the active roleplay character name matches.
 - Browse per-chat event history in a dedicated history dialog.
-- Configure inline rendering and automatic snapshot intervals.
+- Configure inline rendering, automatic snapshot intervals, and three synchronized themes.
 - Create up to 20 per-chat versioned snapshots and restore a selected snapshot.
 - Import and export JSON backups with version, structure, and size validation.
 
@@ -50,4 +50,4 @@ The AI should output a JSON payload in a \`<status>\` block. See [Status Payload
 
 ## Roadmap
 
-The next work items are inline rendering inside message bubbles, advanced theme controls and real TauriTavern/SillyTavern compatibility testing.
+The next work items are inline rendering inside message bubbles, group-member avatar matching and real TauriTavern/SillyTavern compatibility testing.

@@ -10,20 +10,23 @@ let root = null;
 let activeChatKey = null;
 let snapshotTimer = null;
 const SETTINGS_KEY = EXTENSION_ID + ":settings:v1";
-const DEFAULT_SETTINGS = { inlineEnabled: true, autoSnapshotHours: 24 };
+const DEFAULT_SETTINGS = { inlineEnabled: true, autoSnapshotHours: 24, theme: "black-gold" };
+const THEMES = new Set(["black-gold", "moon-blue", "violet"]);
 function getSettings() {
     try {
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
         return {
             inlineEnabled: typeof saved?.inlineEnabled === "boolean" ? saved.inlineEnabled : DEFAULT_SETTINGS.inlineEnabled,
-            autoSnapshotHours: [0, 24, 168].includes(Number(saved?.autoSnapshotHours)) ? Number(saved.autoSnapshotHours) : DEFAULT_SETTINGS.autoSnapshotHours
+            autoSnapshotHours: [0, 24, 168].includes(Number(saved?.autoSnapshotHours)) ? Number(saved.autoSnapshotHours) : DEFAULT_SETTINGS.autoSnapshotHours,
+            theme: THEMES.has(saved?.theme) ? saved.theme : DEFAULT_SETTINGS.theme
         };
     } catch { return { ...DEFAULT_SETTINGS }; }
 }
 function saveSettings(settings) {
     const clean = {
         inlineEnabled: Boolean(settings?.inlineEnabled),
-        autoSnapshotHours: [0, 24, 168].includes(Number(settings?.autoSnapshotHours)) ? Number(settings.autoSnapshotHours) : 24
+        autoSnapshotHours: [0, 24, 168].includes(Number(settings?.autoSnapshotHours)) ? Number(settings.autoSnapshotHours) : 24,
+        theme: THEMES.has(settings?.theme) ? settings.theme : DEFAULT_SETTINGS.theme
     };
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(clean)); } catch (error) { console.warn("[Dynamic Status HUD] settings could not be saved", error); }
     return clean;
@@ -118,6 +121,7 @@ function rebuildFromChat() {
         store.setChat(key);
     }
     const entries = [];
+    const settings = getSettings();
     const messageElements = Array.from(document.querySelectorAll("#chat .mes"));
     messageElements.forEach(node => node.querySelectorAll(":scope > .dsh-inline-status").forEach(item => item.remove()));
     for (let index = 0; index < chat.length; index++) {
@@ -130,7 +134,7 @@ function rebuildFromChat() {
             const hostId = node.getAttribute("mesid") ?? node.dataset?.mesid ?? node.getAttribute("data-mesid");
             return hostId !== null && String(hostId) === String(messageId);
         }) || messageElements[index];
-        if (getSettings().inlineEnabled) renderInlineStatus(hostMessage, payload);
+        if (settings.inlineEnabled) renderInlineStatus(hostMessage, payload, settings.theme);
     }
     store.rebuild(entries);
     refreshHud();

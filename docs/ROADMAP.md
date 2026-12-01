@@ -33,7 +33,8 @@
 
 ## M3 — Settings and data safety
 - [x] Settings panel for inline rendering and automatic snapshot intervals
-- [ ] Advanced theme controls
+- [x] Three selectable synchronized themes (black-gold, moon-blue, violet)
+- [ ] Additional theme customization
 - [x] Full history browser
 - [x] Scheduled and versioned snapshots (20 per chat)
 - [x] Manual snapshot creation and restore
