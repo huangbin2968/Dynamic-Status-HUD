@@ -515,3 +515,34 @@ test("virtualized chat observer detects message content and mesid changes", () =
     assert.equal(isRelevantChatMutation({ type: "childList", target: { closest: () => null }, addedNodes: [message], removedNodes: [] }), true);
     assert.equal(isRelevantChatMutation({ type: "childList", target: { closest: () => null }, addedNodes: [], removedNodes: [] }), false);
 });
+
+import { createChatSurfaceParticipant } from "../src/chat-surface.js";
+test("ChatSurface participant decorates committed message content using canonical mesid", () => {
+    const calls = [];
+    const participant = createChatSurfaceParticipant({
+        getPayload: mesid => ({ v: 1, characters: [{ name: "角色" }], mesid }),
+        getSettings: () => ({ inlineEnabled: true, theme: "moon-blue" }),
+        render: (...args) => calls.push(args)
+    });
+    const content = { querySelectorAll: () => [] };
+    participant.didCommitContent({ mesid: 12, content });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], content);
+    assert.equal(calls[0][1].mesid, 12);
+    assert.equal(calls[0][2], "moon-blue");
+});
+test("ChatSurface participant removes stale inline status when disabled or payload absent", () => {
+    let enabled = false;
+    let removed = 0;
+    const content = { querySelectorAll: () => [{ remove: () => removed++ }] };
+    const participant = createChatSurfaceParticipant({
+        getPayload: () => null,
+        getSettings: () => ({ inlineEnabled: enabled }),
+        render: () => assert.fail("render must not run without enabled payload")
+    });
+    participant.didCommitContent({ mesid: 0, content });
+    assert.equal(removed, 1);
+    enabled = true;
+    participant.didCommitContent({ mesid: 0, content });
+    assert.equal(removed, 2);
+});
