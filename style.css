@@ -390,3 +390,9 @@
 #dynamic-status-hud .dsh-history-field-diff { margin-top:5px; padding:5px 7px; border-radius:5px; background:rgba(0,0,0,.16); overflow-wrap:anywhere; }
 #dynamic-status-hud .dsh-history-before { color:#d29a91; font-size:10px; white-space:pre-wrap; }
 #dynamic-status-hud .dsh-history-after { color:#a9cda6; font-size:10px; white-space:pre-wrap; }
+
+#dynamic-status-hud .dsh-history-timeline-heading { display:flex; flex-direction:column; gap:3px; margin:12px 0 8px; color:#d8c9a8; }
+#dynamic-status-hud .dsh-history-timeline-heading small { color:#9c907b; font-size:10px; }
+#dynamic-status-hud .dsh-history-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+#dynamic-status-hud .dsh-history-search { grid-column:1 / -1; min-width:0; }
+@media (max-width:420px) { #dynamic-status-hud .dsh-history-filters { grid-template-columns:1fr; } #dynamic-status-hud .dsh-history-search { grid-column:auto; } }

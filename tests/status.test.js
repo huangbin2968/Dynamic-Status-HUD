@@ -459,3 +459,21 @@ test("status history stores before and after values for changed fields", () => {
     assert.equal(diff.before, "雨中等待");
     assert.equal(diff.after, "露出笑容");
 });
+
+test("processing the same message ID twice replaces its history event", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    const metadata = { messageId: "host-message-42", messageIndex: 4 };
+    store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "第一次处理" }] }, metadata);
+    store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "宿主重复触发后的内容" }] }, metadata);
+    const events = store.getState().history.filter(item => item.type === "status-update" && item.messageId === "host-message-42");
+    assert.equal(events.length, 1);
+    assert.equal(store.getState().characters[0].thought, "宿主重复触发后的内容");
+    assert.equal(events[0].changes[0].fieldChanges.find(item => item.key === "thought").after, "宿主重复触发后的内容");
+});
+
+test("messages without stable IDs retain independent history events", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "第一条" }] }, { messageIndex: 0 });
+    store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅", thought: "第二条" }] }, { messageIndex: 1 });
+    assert.equal(store.getState().history.filter(item => item.type === "status-update").length, 2);
+});

@@ -252,6 +252,10 @@ function openHistory(root, actions) {
 
     const history = Array.isArray(actions.onHistory?.()) ? actions.onHistory() : [];
     const characters = Array.isArray(actions.onCharacters?.()) ? actions.onCharacters() : [];
+    const timelineHeading = element("div", "dsh-history-timeline-heading");
+    timelineHeading.append(element("strong", "", "角色状态时间线"));
+    timelineHeading.append(element("small", "", "按时间倒序查看每位角色的状态变化"));
+    panel.append(timelineHeading);
     const filters = element("div", "dsh-history-filters");
     const characterFilter = element("select", "dsh-setting-select");
     characterFilter.setAttribute("aria-label", "按角色筛选历史");
@@ -262,6 +266,11 @@ function openHistory(root, actions) {
         const option = element("option", "", character.name);
         option.value = character.id;
         characterFilter.append(option);
+    }
+    const fieldFilter = element("select", "dsh-setting-select");
+    fieldFilter.setAttribute("aria-label", "按变化字段筛选历史");
+    for (const [value, label] of [["", "全部字段"], ["name", "姓名"], ["identity", "身份"], ["thought", "想法"], ["appearance", "形象"], ["location", "位置"], ["mood", "情绪"], ["relationship", "关系"], ["fields", "自定义字段"], ["avatar", "头像"]]) {
+        const option = element("option", "", label); option.value = value; fieldFilter.append(option);
     }
     const typeFilter = element("select", "dsh-setting-select");
     typeFilter.setAttribute("aria-label", "按事件类型筛选历史");
@@ -274,7 +283,7 @@ function openHistory(root, actions) {
     search.type = "search";
     search.placeholder = "搜索角色、事件或消息 ID…";
     search.setAttribute("aria-label", "搜索状态历史");
-    filters.append(characterFilter, typeFilter, search);
+    filters.append(characterFilter, fieldFilter, typeFilter, search);
     panel.append(filters);
 
     const list = element("div", "dsh-history-list");
@@ -291,10 +300,12 @@ function openHistory(root, actions) {
         list.replaceChildren();
         const selectedCharacter = characterFilter.value;
         const selectedType = typeFilter.value;
+        const selectedField = fieldFilter.value;
         const query = search.value.trim().toLocaleLowerCase();
         const filtered = [...history].reverse().filter(item => {
             if (selectedCharacter && item.characterId !== selectedCharacter && !(Array.isArray(item.changes) && item.changes.some(change => change.characterId === selectedCharacter))) return false;
             if (selectedType && item.type !== selectedType) return false;
+            if (selectedField && !(Array.isArray(item.changes) && item.changes.some(change => (change.fields || []).includes(selectedField)))) return false;
             if (query) {
                 const changeText = Array.isArray(item.changes) ? item.changes.flatMap(change => [change.name, change.characterId, change.kind, ...(change.fields || [])]).join(" ") : "";
                 const haystack = [item.name, item.characterId, item.messageId, item.type, labels[item.type], item.source, changeText]

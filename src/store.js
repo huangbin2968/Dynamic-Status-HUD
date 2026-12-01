@@ -172,7 +172,14 @@ export function createStatusStore(extensionId) {
         applyOverrides();
         if (THEMES.has(payload.theme)) state.theme = payload.theme;
         state.updatedAt = new Date().toISOString();
-        if (shouldRecord) record("status-update", { messageId: metadata.messageId ?? null, messageIndex: metadata.messageIndex ?? null, changes: getCharacterDiffs(beforeCharacters, state.characters) });
+        if (shouldRecord) {
+            const messageId = typeof metadata.messageId === "string" && metadata.messageId ? metadata.messageId : null;
+            if (messageId) {
+                // Reprocessing the same host message replaces its prior event instead of duplicating it.
+                state.history = state.history.filter(item => !(item.type === "status-update" && item.messageId === messageId));
+            }
+            record("status-update", { messageId, messageIndex: metadata.messageIndex ?? null, changes: getCharacterDiffs(beforeCharacters, state.characters) });
+        }
         return true;
     }
     function loadChat(key) {
