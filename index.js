@@ -1,6 +1,7 @@
 import { eventSource, event_types } from "../../../../scripts/events.js";
 import { getContext } from "../../../../scripts/extensions.js";
 import { parseStatusPayload } from "./src/parser.js";
+import { resolveBoundGroupAvatar } from "./src/host-adapter.js";
 import { createStatusStore } from "./src/store.js";
 import { mountHud, renderHud, renderInlineStatus } from "./src/renderer.js";
 
@@ -46,7 +47,9 @@ function getChatKey(context) {
 }
 function resolveHostAvatar(character) {
     const context = getContext();
-    const hostCharacter = context?.character;
+    if (context?.groupId !== undefined && context?.groupId !== null && context?.groupId !== "") return resolveBoundGroupAvatar(character, context);
+    const characterIndex = context?.characterId;
+    const hostCharacter = Number.isInteger(characterIndex) ? context?.characters?.[characterIndex] : context?.character;
     if (!hostCharacter || hostCharacter.name !== character.name || typeof hostCharacter.avatar !== "string") return null;
     return "/characters/" + encodeURIComponent(hostCharacter.avatar);
 }

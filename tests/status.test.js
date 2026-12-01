@@ -236,3 +236,20 @@ test("host member binding rejects oversized identifiers", () => {
     store.updateCharacter("ilya", { hostMemberId: "x".repeat(257) });
     assert.equal(store.getState().characters[0].hostMemberId, undefined);
 });
+
+
+import { getActiveGroupMembers, resolveBoundGroupAvatar } from '../src/host-adapter.js';
+test('group adapter resolves the active group member by avatar filename', () => {
+ const context = { groupId: 'g1', groups: [{ id: 'g1', members: ['ilya.png', 'other.webp'] }], characters: [{ avatar: 'ilya.png', name: '伊莉雅' }] };
+ assert.deepEqual(getActiveGroupMembers(context), [{ id: 'ilya.png', avatar: 'ilya.png', name: '伊莉雅', avatarUrl: '/characters/ilya.png' }, { id: 'other.webp', avatar: 'other.webp', name: 'other.webp', avatarUrl: '/characters/other.webp' }]);
+});
+test('group avatar requires an explicit binding in the active group', () => {
+ const context = { groupId: 'g', groups: [{ id: 'g', members: ['ilya.png'] }], characters: [] };
+ assert.equal(resolveBoundGroupAvatar({ name: '伊莉雅' }, context), null);
+ assert.equal(resolveBoundGroupAvatar({ hostMemberId: 'ilya.png' }, context), '/characters/ilya.png');
+ assert.equal(resolveBoundGroupAvatar({ hostMemberId: 'missing.png' }, context), null);
+});
+test('group adapter never resolves members from another group', () => {
+ const context = { groupId: 'active', groups: [{ id: 'active', members: ['a.png'] }, { id: 'other', members: ['b.png'] }] };
+ assert.deepEqual(getActiveGroupMembers(context).map(item => item.id), ['a.png']);
+});
