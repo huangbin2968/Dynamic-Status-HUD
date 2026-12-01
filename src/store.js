@@ -294,6 +294,7 @@ export function createStatusStore(extensionId) {
                     if (Array.isArray(patch.fields) && patch.fields.length <= 100 && patch.fields.every(field => field && typeof field.label === "string" && typeof field.value === "string" && field.label.trim() && field.label.length <= 100 && field.value.length <= 4000)) clean.fields = patch.fields.map(field => ({ label: field.label.trim(), value: field.value }));
                     if (typeof patch.avatar === "string" && (patch.avatar === "" || validAvatar(patch.avatar))) clean.avatar = patch.avatar;
                     if (typeof patch.avatarLocked === "boolean") clean.avatarLocked = patch.avatarLocked;
+                    if (typeof patch.hostMemberId === "string" && patch.hostMemberId.length <= 256) clean.hostMemberId = patch.hostMemberId.trim();
                     edits[id] = clean;
                 }
             }

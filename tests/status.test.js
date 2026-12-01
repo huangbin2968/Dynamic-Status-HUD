@@ -278,3 +278,13 @@ test("group binding health reports unbound, bound, missing and duplicate states"
     assert.equal(getGroupBindingStatus({ ...character, hostMemberId: "ilya.png" }, [character, duplicate], context).state, "conflict");
     assert.equal(getGroupBindingStatus(character, [character], {}), null);
 });
+
+
+test("user-owned group member binding survives backup import and AI replay", () => {
+    memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+    store.updateCharacter("ilya", { hostMemberId: "group-member-42" });
+    const backup = store.exportBackup(); store.clear();
+    assert.equal(store.importBackup(backup), true);
+    store.apply({ v: 1, characters: [{ id: "ilya", name: "伊莉雅·月影", hostMemberId: "ai-overwrite.png" }] });
+    assert.equal(store.getState().characters[0].hostMemberId, "group-member-42");
+});
