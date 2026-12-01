@@ -1,9 +1,15 @@
 const STORAGE_VERSION = 2;
 const HISTORY_LIMIT = 2000;
+const MAX_AVATAR_DATA_LENGTH = 2_000_000;
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
+function emptyOverrides() { return { edits: {}, removed: [], added: {} }; }
 function emptyState(chatKey) {
-    return { v: STORAGE_VERSION, chatKey, theme: "black-gold", characters: [], history: [], userOverrides: { edits: {}, removed: [] }, updatedAt: null };
+    return { v: STORAGE_VERSION, chatKey, theme: "black-gold", characters: [], history: [], userOverrides: emptyOverrides(), updatedAt: null };
+}
+function validAvatar(value) {
+    return typeof value === "string" && value.length <= MAX_AVATAR_DATA_LENGTH &&
+        (/^https?:\/\//i.test(value) || /^data:image\/(?:png|jpeg|webp|gif);base64,[a-z0-9+/]+=*$/i.test(value));
 }
 function normalizeCharacter(input) {
     if (!input || typeof input !== "object" || Array.isArray(input)) return null;
@@ -16,7 +22,8 @@ function normalizeCharacter(input) {
     }
     if (Array.isArray(input.fields)) character.fields = input.fields.filter(x => x && typeof x.label === "string" && typeof x.value === "string").map(x => ({ label: x.label, value: x.value }));
     if (Array.isArray(input.aliases)) character.aliases = input.aliases.filter(x => typeof x === "string");
-    if (typeof input.avatar === "string" && /^https?:\/\//i.test(input.avatar)) character.avatar = input.avatar;
+    if (validAvatar(input.avatar)) character.avatar = input.avatar;
+    if (typeof input.avatarLocked === "boolean") character.avatarLocked = input.avatarLocked;
     return character;
 }
 function findExisting(characters, incoming) {
@@ -26,8 +33,12 @@ function findExisting(characters, incoming) {
 }
 function mergeCharacter(previous, incoming) {
     const merged = { ...previous, ...incoming };
-    for (const key of ["identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar", "aliases"]) {
+    for (const key of ["identity", "thought", "appearance", "location", "mood", "relationship", "fields", "avatar", "aliases", "avatarLocked"]) {
         if (!(key in incoming) && key in previous) merged[key] = previous[key];
+    }
+    if (previous.avatarLocked) {
+        merged.avatar = previous.avatar;
+        merged.avatarLocked = true;
     }
     return merged;
 }
@@ -44,7 +55,13 @@ export function createStatusStore(extensionId) {
         if (state.history.length > HISTORY_LIMIT) state.history.splice(0, state.history.length - HISTORY_LIMIT);
     }
     function applyOverrides() {
-        const overrides = state.userOverrides || { edits: {}, removed: [] };
+        const overrides = state.userOverrides || emptyOverrides();
+        for (const [id, raw] of Object.entries(overrides.added || {})) {
+            if (!state.characters.some(item => item.id === id)) {
+                const character = normalizeCharacter(raw);
+                if (character) state.characters.push(character);
+            }
+        }
         state.characters = state.characters
             .filter(character => !overrides.removed.includes(character.id))
             .map(character => ({ ...character, ...(overrides.edits[character.id] || {}) }));
@@ -81,9 +98,13 @@ export function createStatusStore(extensionId) {
         try {
             const saved = JSON.parse(localStorage.getItem(storageKey()) || "null");
             if (saved?.v === STORAGE_VERSION && saved.chatKey === chatKey && Array.isArray(saved.characters)) {
-                state = { ...emptyState(chatKey), ...saved, userOverrides: saved.userOverrides || { edits: {}, removed: [] } };
+                const oldOverrides = saved.userOverrides || {};
+                state = { ...emptyState(chatKey), ...saved, userOverrides: {
+                    edits: oldOverrides.edits || {},
+                    removed: Array.isArray(oldOverrides.removed) ? oldOverrides.removed : [],
+                    added: oldOverrides.added || {}
+                }};
             } else {
-                // One-time migration from the original global v1 store into the first opened chat.
                 const legacyKey = extensionId + ":state:v1";
                 const legacy = JSON.parse(localStorage.getItem(legacyKey) || "null");
                 if (legacy?.v === 1 && Array.isArray(legacy.characters)) {
@@ -104,7 +125,7 @@ export function createStatusStore(extensionId) {
             return ok;
         },
         rebuild(entries) {
-            const userOverrides = clone(state.userOverrides || { edits: {}, removed: [] });
+            const userOverrides = clone(state.userOverrides || emptyOverrides());
             const userHistory = state.history.filter(item => item.source === "user" || item.type === "backup-restored");
             state = { ...emptyState(chatKey), userOverrides };
             for (const entry of entries) applyInternal(entry.payload, entry.metadata, true);
@@ -114,14 +135,27 @@ export function createStatusStore(extensionId) {
             persist();
             return clone(state);
         },
+        addCharacter(input, source = "user") {
+            const character = normalizeCharacter(input);
+            if (!character || state.characters.some(item => item.id === character.id)) return false;
+            state.characters.push(character);
+            state.userOverrides.added[character.id] = clone(character);
+            record("character-created", { characterId: character.id, name: character.name, source });
+            state.updatedAt = new Date().toISOString();
+            persist();
+            return true;
+        },
         updateCharacter(id, patch, source = "user") {
             const target = state.characters.find(item => item.id === id);
             if (!target || !patch || typeof patch !== "object") return false;
             const allowed = ["name", "identity", "thought", "appearance", "location", "mood", "relationship"];
             const clean = {};
             for (const key of allowed) if (typeof patch[key] === "string") clean[key] = patch[key];
+            if (typeof patch.avatar === "string" && (patch.avatar === "" || validAvatar(patch.avatar))) clean.avatar = patch.avatar;
+            if (typeof patch.avatarLocked === "boolean") clean.avatarLocked = patch.avatarLocked;
             Object.assign(target, clean);
             state.userOverrides.edits[id] = { ...(state.userOverrides.edits[id] || {}), ...clean };
+            if (state.userOverrides.added[id]) state.userOverrides.added[id] = { ...state.userOverrides.added[id], ...clean };
             record("character-edited", { characterId: id, name: target.name, source });
             state.updatedAt = new Date().toISOString();
             persist();
@@ -130,7 +164,7 @@ export function createStatusStore(extensionId) {
         removeCharacter(id, source = "user") {
             const target = state.characters.find(item => item.id === id);
             if (!target) return false;
-            state.characters = state.characters.filter(item => item !== target);
+            state.characters = state.characters.filter(item => item.id !== id);
             if (!state.userOverrides.removed.includes(id)) state.userOverrides.removed.push(id);
             record("character-removed", { characterId: id, name: target.name, source });
             persist();
@@ -142,8 +176,13 @@ export function createStatusStore(extensionId) {
         importBackup(backup) {
             if (!backup || backup.format !== "dynamic-status-hud-backup" || !backup.state ||
                 !Array.isArray(backup.state.characters) || !Array.isArray(backup.state.history)) return false;
-            state = { ...emptyState(chatKey), ...clone(backup.state), v: STORAGE_VERSION, chatKey,
-                userOverrides: backup.state.userOverrides || { edits: {}, removed: [] } };
+            const imported = clone(backup.state);
+            const oldOverrides = imported.userOverrides || {};
+            state = { ...emptyState(chatKey), ...imported, v: STORAGE_VERSION, chatKey, userOverrides: {
+                edits: oldOverrides.edits || {},
+                removed: Array.isArray(oldOverrides.removed) ? oldOverrides.removed : [],
+                added: oldOverrides.added || {}
+            }};
             record("backup-restored", { source: "user" });
             persist();
             return true;

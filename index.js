@@ -21,8 +21,24 @@ function getChatKey(context) {
     const chat = context?.chatMetadata?.chat_id ?? context?.chatMetadata?.chatId ?? "";
     return [group || "character", character, chat || context?.chat?.[0]?.send_date || "default"].join(":");
 }
+function resolveHostAvatar(character) {
+    const context = getContext();
+    const hostCharacter = context?.character;
+    if (!hostCharacter || hostCharacter.name !== character.name || typeof hostCharacter.avatar !== "string") return null;
+    return "/characters/" + encodeURIComponent(hostCharacter.avatar);
+}
 function getActions() {
     return {
+        onAddCharacter() {
+            const name = window.prompt("角色姓名");
+            if (!name?.trim()) return;
+            const identity = window.prompt("角色身份（可留空）", "");
+            if (identity === null) return;
+            if (!store.addCharacter({ id: "manual-" + Date.now().toString(36), name: name.trim(), identity }, "user")) {
+                window.alert("创建角色失败，请检查角色名称。");
+            }
+            refreshHud();
+        },
         onEdit(character) {
             const thought = window.prompt("角色想法", character.thought || "");
             if (thought === null) return;
@@ -36,6 +52,18 @@ function getActions() {
             store.removeCharacter(character.id, "user");
             refreshHud();
         },
+        onAvatarChange(character, dataUrl) {
+            if (store.updateCharacter(character.id, { avatar: dataUrl, avatarLocked: true }, "user")) refreshHud();
+        },
+        onAvatarLock(character, locked) {
+            store.updateCharacter(character.id, { avatarLocked: locked }, "user");
+            refreshHud();
+        },
+        onAvatarClear(character) {
+            store.updateCharacter(character.id, { avatar: "", avatarLocked: false }, "user");
+            refreshHud();
+        },
+        onResolveAvatar: resolveHostAvatar,
         onExport() { return store.exportBackup(); },
         onImport(backup) {
             const ok = store.importBackup(backup);
@@ -76,7 +104,7 @@ function initialize() {
     if (eventSource && event_types?.CHAT_CHANGED) eventSource.on(event_types.CHAT_CHANGED, rebuildFromChat);
     if (eventSource && event_types?.MESSAGE_UPDATED) eventSource.on(event_types.MESSAGE_UPDATED, rebuildFromChat);
     if (eventSource && event_types?.MESSAGE_EDITED) eventSource.on(event_types.MESSAGE_EDITED, rebuildFromChat);
-    console.info("[Dynamic Status HUD] M1 state engine initialized");
+    console.info("[Dynamic Status HUD] M2 drawer UI initialized");
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize, { once: true });
 else initialize();

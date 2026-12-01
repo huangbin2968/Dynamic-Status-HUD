@@ -7,30 +7,32 @@
 - [x] Persistent multi-character state store
 - [x] Basic black-and-gold HUD renderer
 - [x] Protocol and roadmap documentation
-- [ ] Host-version smoke tests
 
-## M1 — State engine (implementation in progress)
+## M1 — State engine
 - [x] Stable character IDs and alias-aware matching
 - [x] Partial updates preserve omitted values
 - [x] Explicit character removals
 - [x] Chat-scoped storage
 - [x] Rebuild state from current chat messages after edits/swipes
 - [x] User edit and remove controls
-- [x] Full event history data model
-- [x] JSON backup export and import
+- [x] Event history data model and JSON backup import/export
 - [x] Preserve user overrides during message replay
 - [x] Migrate original v1 local state
 - [ ] Verify host event signatures and real chat switching
 - [ ] History browser and manual character creation
 
-## M2 — Interface
-- [ ] Tab-drawer integration alongside inline/chat display
-- [ ] Per-character expansion persistence
-- [ ] Avatar discovery, upload, replacement, and lock
-- [ ] Responsive themes and accessibility pass
+## M2 — Interface (in progress)
+- [x] Right-side tab drawer alongside chat
+- [x] Persist drawer open/closed preference
+- [x] Remember each character's expanded/collapsed state per chat
+- [x] Manual character creation
+- [x] Avatar upload, replacement, and lock
+- [x] Host avatar fallback for the active matching character
+- [ ] Full inline status rendering inside message bubbles
+- [ ] Group-member avatar discovery and mobile visual QA
 
 ## M3 — Settings and data safety
-- [ ] Settings panel
+- [ ] Settings panel and theme controls
 - [ ] Full history browser
 - [ ] Scheduled and versioned snapshots
 - [ ] Import/export and restore validation

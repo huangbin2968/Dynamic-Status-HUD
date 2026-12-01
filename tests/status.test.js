@@ -58,3 +58,26 @@ test("user-removed characters stay hidden after replay", () => {
     store.rebuild([{ payload: sample, metadata: { messageIndex: 0 } }]);
     assert.equal(store.getState().characters.length, 0);
 });
+test("manual characters survive message replay", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    store.addCharacter({ id: "manual-one", name: "旅伴" });
+    store.rebuild([{ payload: sample, metadata: { messageIndex: 0 } }]);
+    assert.ok(store.getState().characters.some(item => item.id === "manual-one"));
+});
+test("uploaded avatar persists and stays locked against AI updates", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    store.apply(sample);
+    const avatar = "data:image/png;base64,aGVsbG8=";
+    store.updateCharacter("ilya", { avatar, avatarLocked: true });
+    store.rebuild([{ payload: { ...sample, characters: [{ ...sample.characters[0], avatar: "https://example.com/ai.png" }] }, metadata: { messageIndex: 0 } }]);
+    const character = store.getState().characters.find(item => item.id === "ilya");
+    assert.equal(character.avatar, avatar);
+    assert.equal(character.avatarLocked, true);
+});
+test("unlocked avatar can be updated by status payload", () => {
+    memoryStorage(); const store = createStatusStore("test");
+    store.apply(sample);
+    store.updateCharacter("ilya", { avatarLocked: false });
+    store.rebuild([{ payload: { ...sample, characters: [{ ...sample.characters[0], avatar: "https://example.com/new.png" }] }, metadata: { messageIndex: 0 } }]);
+    assert.equal(store.getState().characters[0].avatar, "https://example.com/new.png");
+});
