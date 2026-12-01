@@ -220,3 +220,19 @@ test("custom fields survive backup export and import", () => {
  assert.equal(store.importBackup(backup), true);
  assert.deepEqual(store.getState().characters[0].fields, [{ label: "契约", value: "月之誓约" }]);
 });
+
+
+test("host member binding survives replay, backup and restore", () => {
+    memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+    assert.equal(store.updateCharacter("ilya", { hostMemberId: "group-member-42" }), true);
+    store.rebuild([{ payload: sample, metadata: { messageIndex: 0 } }]);
+    assert.equal(store.getState().characters[0].hostMemberId, "group-member-42");
+    const backup = store.exportBackup(); store.clear();
+    assert.equal(store.importBackup(backup), true);
+    assert.equal(store.getState().characters[0].hostMemberId, "group-member-42");
+});
+test("host member binding rejects oversized identifiers", () => {
+    memoryStorage(); const store = createStatusStore("test"); store.apply(sample);
+    store.updateCharacter("ilya", { hostMemberId: "x".repeat(257) });
+    assert.equal(store.getState().characters[0].hostMemberId, undefined);
+});

@@ -37,6 +37,7 @@ function openCharacterEditor(root, character, actions) {
     };
     addInput("name", "姓名"); addInput("identity", "身份"); addInput("thought", "想法", true); addInput("appearance", "当前形象", true);
     addInput("location", "所在位置"); addInput("mood", "情绪"); addInput("relationship", "关系");
+    addInput("hostMemberId", "酒馆成员 ID（手动绑定）");
     body.append(element("div", "dsh-editor-section-title", "自定义状态字段"));
     const fieldsList = element("div", "dsh-editor-fields");
     const addField = (field = {}) => {

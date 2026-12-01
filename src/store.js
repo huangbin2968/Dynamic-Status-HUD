@@ -30,6 +30,7 @@ function normalizeCharacter(input) {
         .slice(0, 100).map(x => ({ label: x.label.trim(), value: x.value }));
     if (Array.isArray(input.aliases)) character.aliases = input.aliases.filter(x => typeof x === "string");
     if (validAvatar(input.avatar)) character.avatar = input.avatar;
+    if (typeof input.hostMemberId === "string" && input.hostMemberId.length <= 256) character.hostMemberId = input.hostMemberId.trim();
     if (typeof input.avatarLocked === "boolean") character.avatarLocked = input.avatarLocked;
     return character;
 }
@@ -190,6 +191,7 @@ export function createStatusStore(extensionId) {
                 clean.fields = patch.fields.map(field => ({ label: field.label.trim(), value: field.value }));
             }
             if (typeof patch.avatar === "string" && (patch.avatar === "" || validAvatar(patch.avatar))) clean.avatar = patch.avatar;
+            if (typeof patch.hostMemberId === "string" && patch.hostMemberId.length <= 256) clean.hostMemberId = patch.hostMemberId.trim();
             if (typeof patch.avatarLocked === "boolean") clean.avatarLocked = patch.avatarLocked;
             Object.assign(target, clean);
             state.userOverrides.edits[id] = { ...(state.userOverrides.edits[id] || {}), ...clean };
