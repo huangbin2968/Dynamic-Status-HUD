@@ -1,16 +1,21 @@
 <div id="dsh-settings" class="dsh-settings">
-    <div class="inline-drawer">
-        <div class="inline-drawer-toggle inline-drawer-header">
-            <b>动态状态栏设置</b>
-            <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
-        </div>
-        <div class="inline-drawer-content">
-            <p class="dsh-settings__hint">设置会保存到酒馆扩展配置中，不会写入角色聊天记录。</p>
-            <label class="dsh-settings__row"><input type="checkbox" data-dsh-setting="enabled"><span>启用动态状态栏</span></label>
-            <label class="dsh-settings__row"><input type="checkbox" data-dsh-setting="hideSource"><span>隐藏 AI 输出中的状态数据块</span></label>
-            <label class="dsh-settings__row"><input type="checkbox" data-dsh-setting="showHeader"><span>显示状态栏标题</span></label>
-            <label class="dsh-settings__row"><input type="checkbox" data-dsh-setting="compact"><span>紧凑卡片布局</span></label>
-            <label class="dsh-settings__row"><input type="checkbox" data-dsh-setting="debug"><span>调试模式（显示原始状态数据）</span></label>
-        </div>
-    </div>
+ <div class="inline-drawer">
+  <div class="inline-drawer-toggle inline-drawer-header"><b>动态状态栏设置</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
+  <div class="inline-drawer-content">
+   <p class="dsh-settings__hint">设置保存在酒馆扩展配置中，不会写入角色聊天记录。</p>
+   <label class="dsh-settings__row"><input type="checkbox" data-dsh-setting="enabled"><span>启用动态状态栏</span></label>
+   <label class="dsh-settings__row"><input type="checkbox" data-dsh-setting="hideSource"><span>隐藏 AI 输出中的状态数据块</span></label>
+   <label class="dsh-settings__row"><input type="checkbox" data-dsh-setting="showHeader"><span>显示状态栏标题</span></label>
+   <label class="dsh-settings__row"><input type="checkbox" data-dsh-setting="compact"><span>紧凑卡片布局</span></label>
+   <label class="dsh-settings__row"><input type="checkbox" data-dsh-setting="showComments"><span>显示角色旁观者短评</span></label>
+   <label class="dsh-settings__row"><input type="checkbox" data-dsh-setting="debug"><span>调试模式（显示原始状态数据）</span></label>
+   <div class="dsh-settings__field"><label for="dsh-theme">主题配色</label><select id="dsh-theme" data-dsh-setting="theme">
+    <option value="gold">鎏金</option><option value="sakura">樱花</option><option value="ocean">海洋</option><option value="violet">幻紫</option><option value="emerald">翡翠</option><option value="custom">自定义</option>
+   </select></div>
+   <div class="dsh-settings__field"><label for="dsh-accent">自定义强调色</label><input id="dsh-accent" type="color" data-dsh-setting="accentColor"></div>
+   <div class="dsh-settings__field"><label for="dsh-layout">卡片排列</label><select id="dsh-layout" data-dsh-setting="layout">
+    <option value="vertical">纵向列表</option><option value="grid">自适应网格</option><option value="horizontal">横向滑动</option>
+   </select></div>
+  </div>
+ </div>
 </div>

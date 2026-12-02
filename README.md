@@ -2,17 +2,14 @@
 
 A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 
-## MVP foundation (0.1.3)
+## MVP foundation (0.1.4)
 
-- Manifest-based extension loading.
-- Regex extraction of `<status>` and per-character blocks.
-- Dynamic label/value parsing and conservative state merge.
-- Chat-scoped persistence using SillyTavern's native `setLocalVariable` API.
-- DOM card rendering with `textContent`; status values are never interpreted as HTML.
-- Transcript-based state reconstruction after message lifecycle events.
-- Per-message state snapshots in the bounded history log.
-- Best-effort DOM-only hiding of the source status payload.
-- Persistent extension settings panel: master enable, source visibility, header, compact layout, and debug mode.
+- Regex status extraction, dynamic item parsing, and conservative multi-character state merging.
+- Chat-scoped persistence and transcript-based reconstruction after message lifecycle events.
+- Safe DOM card rendering and best-effort source payload hiding.
+- Persistent settings: enable/disable, source visibility, header, compact mode, debug mode, and observer comments.
+- Theme presets: gold, sakura, ocean, violet, emerald, plus custom accent color.
+- Card layouts: vertical list, responsive grid, and horizontal scrolling.
 
 ## Development install
 
@@ -29,11 +26,10 @@ See [prompt-template.md](./prompt-template.md). Use one `<character id="stable-i
 ## Current limitations / verification
 
 - Runtime verification against the exact TauriTavern 2.5.1 build is still required.
-- The host transcript is treated as the source of truth; exact event behavior should be verified in the target fork.
-- Status payload hiding is DOM-only and best-effort; different Markdown sanitization or splitting behavior may require an adapter.
+- Status payload hiding is DOM-only and best-effort; host Markdown behavior may require an adapter.
 - Field deletion / explicit end-of-state semantics are not implemented; omitted fields continue to inherit.
-- Theme editor, user editing, export/import, and history browser remain planned.
-- Prompt insertion into an existing preset is manual for this MVP.
+- Per-character manual field ordering/visibility, theme import/export, and history browser remain planned.
+- Prompt insertion into an existing preset is manual.
 
 ## Development
 
