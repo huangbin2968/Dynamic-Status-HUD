@@ -217,7 +217,6 @@ function renderHistoryTimeline(root) {
     const host = root.querySelector("#dsh-history-timeline");
     if (!host) return;
     host.replaceChildren();
-    const title = document.createElement("div"); title.className = "dsh-settings__subheading"; title.textContent = "状态历史浏览器"; host.append(title);
     const controls = document.createElement("div"); controls.className = "dsh-history-controls";
     const makeField = (captionText, control) => { const label=document.createElement("label"); label.className="dsh-settings__field"; const caption=document.createElement("span"); caption.textContent=captionText; label.append(caption,control); return label; };
     const filter=document.createElement("select"); filter.setAttribute("aria-label","按角色筛选状态变化");
