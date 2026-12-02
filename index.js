@@ -1,6 +1,6 @@
 import { getContext } from "../../../extensions.js";
-import { eventSource, event_types } from "../../../../script.js";
-import { setLocalVariable } from "../../../../variables.js";
+import { eventSource, event_types } from "../../../script.js";
+import { setLocalVariable } from "../../../variables.js";
 import { parseStatusPayload, mergeCharacterStates } from "./src/status-parser.js";
 import { renderStatusPanel } from "./src/renderer.js";
 import { createChangeSet } from "./src/change-tracker.js";
