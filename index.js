@@ -234,6 +234,8 @@ function rebuildFromChat() {
         lastMessageId: entries.length ? entries[entries.length - 1].messageId : null,
     }));
     setLocalVariable(HISTORY_KEY, JSON.stringify({ entries: entries.slice(-100) }));
+    const settingsRoot = document.querySelector("#dsh-settings");
+    if (settingsRoot) renderCharacterManager(settingsRoot);
     clearRenderedPanels();
     for (const entry of entries) scheduleRender(Number(entry.messageId), entry.characters);
 }
