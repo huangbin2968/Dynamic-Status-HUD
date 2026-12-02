@@ -1,9 +1,8 @@
 import { getContext } from "../../../extensions.js";
 import { eventSource, event_types } from "../../../../script.js";
-import { getLocalVariable, setLocalVariable } from "../../../../variables.js";
+import { setLocalVariable } from "../../../../variables.js";
 import { parseStatusPayload, mergeCharacterStates } from "./src/status-parser.js";
 import { renderStatusPanel } from "./src/renderer.js";
-import { loadState } from "./src/state-store.js";
 
 const EXTENSION_ID = "dynamic-status-hud";
 const STATE_KEY = "dsh_state_v1";
@@ -109,6 +108,7 @@ function init() {
         event_types.MESSAGE_SWIPED,
         event_types.MESSAGE_DELETED,
         event_types.MESSAGE_SWIPE_DELETED,
+        event_types.MORE_MESSAGES_LOADED,
         event_types.CHAT_CHANGED,
     ];
 
