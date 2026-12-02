@@ -49,3 +49,13 @@
 .dsh-order-row { display:flex; align-items:center; gap:.4rem; padding:.2rem 0; }
 .dsh-order-row span { flex:1; min-width:0; overflow-wrap:anywhere; }
 .dsh-order-row button { padding:.2rem .55rem; }
+
+/* Semantic field categories are exposed for future theme-specific styling. */
+.dsh-item[data-category="identity"] { --dsh-item-category: var(--dsh-accent); }
+.dsh-item[data-category="appearance"] { --dsh-item-category: #d99bb5; }
+.dsh-item[data-category="location"] { --dsh-item-category: #72b8ce; }
+.dsh-item[data-category="action"] { --dsh-item-category: #d2ad70; }
+.dsh-item[data-category="emotion"] { --dsh-item-category: #c58fd1; }
+.dsh-item[data-category="thought"] { --dsh-item-category: #9bafe0; }
+.dsh-item[data-category="relationship"] { --dsh-item-category: #df91a1; }
+.dsh-item .dsh-item__label { color: var(--dsh-item-category, var(--SmartThemeEmColor, var(--dsh-accent))); }

@@ -33,7 +33,8 @@ export function renderStatusPanel(characters, settings = {}) {
         });
         for (const item of visibleItems) {
             const row = document.createElement("div");
-            row.className = "dsh-item";
+            row.className = "dsh-item dsh-item--" + (item.category || "other");
+            row.dataset.category = item.category || "other";
             row.append(textElement("span", "dsh-item__label", item.label));
             row.append(textElement("span", "dsh-item__value", item.value));
             card.append(row);

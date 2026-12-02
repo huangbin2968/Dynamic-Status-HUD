@@ -2,7 +2,7 @@
 
 A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 
-## MVP foundation (0.1.5)
+## MVP foundation (0.1.6)
 
 - Regex status extraction, dynamic item parsing, and conservative multi-character state merging.
 - Chat-scoped persistence and transcript-based reconstruction after message lifecycle events.
@@ -11,6 +11,8 @@ A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 - Theme presets: gold, sakura, ocean, violet, emerald, plus custom accent color.
 - Card layouts: vertical list, responsive grid, and horizontal scrolling.
 - Per-character controls: hide/show cards, display-name aliases, individual accent colors, field visibility, and manual field ordering.
+- Field categories (identity, appearance, location, action, emotion, thought, relationship, other) are attached during parsing.
+- Explicit field deletion via `删除字段：字段A、字段B` or `字段名：!delete`; stable character IDs support aliases and identity changes.
 
 ## Development install
 
@@ -22,13 +24,13 @@ Reload the host and enable **Dynamic Status HUD** in the Extensions menu.
 
 ## AI output format
 
-See [prompt-template.md](./prompt-template.md). Use one `<character id="stable-id">` block per character inside one `<status>` block.
+See [prompt-template.md](./prompt-template.md). Use one `<character id="stable-id">` block per character inside one `<status>` block. Keep IDs permanent across aliases and name changes.
 
 ## Current limitations / verification
 
 - Runtime verification against the exact TauriTavern 2.5.1 build is still required.
 - Status payload hiding is DOM-only and best-effort; host Markdown behavior may require an adapter.
-- Field deletion / explicit end-of-state semantics are not implemented; omitted fields continue to inherit.
+- Explicit field deletion is supported; omitted fields continue to inherit. Character identity continuity depends on the AI keeping the same stable `id`.
 - Theme import/export and history browser remain planned.
 - Prompt insertion into an existing preset is manual.
 
