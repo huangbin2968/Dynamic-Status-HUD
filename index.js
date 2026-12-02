@@ -10,6 +10,7 @@ const STATE_KEY = "dsh_state_v1";
 const HISTORY_KEY = "dsh_history_v1";
 const RENDER_RETRY_DELAYS = [0, 100, 300, 800];
 let initialized = false;
+let rebuildQueued = false;
 
 function readChatState() {
     return loadState(getLocalVariable(STATE_KEY));
@@ -19,6 +20,10 @@ function getMessageElement(messageId) {
     const id = String(messageId);
     if (!/^\d+$/.test(id)) return null;
     return document.querySelector('.mes[mesid="' + id + '"] .mes_text');
+}
+
+function clearRenderedPanels() {
+    document.querySelectorAll(".mes_text > .dsh-panel").forEach(element => element.remove());
 }
 
 function renderForMessage(messageId, characters) {
@@ -37,71 +42,84 @@ function scheduleRender(messageId, characters) {
     }
 }
 
-function saveHistory(messageId, parsed, timestamp) {
-    let history = {};
-    try {
-        history = JSON.parse(getLocalVariable(HISTORY_KEY) || "{}");
-    } catch (error) {
-        console.warn("[" + EXTENSION_ID + "] Resetting invalid history data.", error);
-    }
+/**
+ * Rebuild state from the authoritative chat transcript.
+ * This makes edits, swipes, deletions and regenerations reversible:
+ * removed or replaced messages no longer contribute to the resulting state.
+ */
+function rebuildFromChat() {
+    const context = getContext();
+    if (!Array.isArray(context.chat)) return;
 
-    if (!Array.isArray(history.entries)) history.entries = [];
-    history.entries.push({
-        messageId: String(messageId),
-        timestamp,
-        characters: parsed,
+    let characters = [];
+    const entries = [];
+
+    context.chat.forEach((message, index) => {
+        if (!message || message.is_user || message.is_system || typeof message.mes !== "string") return;
+
+        const parsed = parseStatusPayload(message.mes);
+        if (!parsed.length) return;
+
+        characters = mergeCharacterStates(characters, parsed);
+        entries.push({
+            messageId: String(index),
+            timestamp: message.send_date || new Date().toISOString(),
+            characters: JSON.parse(JSON.stringify(characters)),
+            changes: parsed,
+        });
     });
-    history.entries = history.entries.slice(-100);
-    setLocalVariable(HISTORY_KEY, JSON.stringify(history));
+
+    const timestamp = new Date().toISOString();
+    const state = {
+        characters,
+        updatedAt: timestamp,
+        lastMessageId: entries.length ? entries[entries.length - 1].messageId : null,
+    };
+
+    setLocalVariable(STATE_KEY, JSON.stringify(state));
+    setLocalVariable(HISTORY_KEY, JSON.stringify({ entries: entries.slice(-100) }));
+
+    clearRenderedPanels();
+    for (const entry of entries) {
+        scheduleRender(Number(entry.messageId), entry.characters);
+    }
 }
 
-function handleMessage(messageId) {
-    const context = getContext();
-    const message = context.chat && context.chat[messageId];
-
-    if (!message || message.is_user || message.is_system || typeof message.mes !== "string") return;
-
-    const parsed = parseStatusPayload(message.mes);
-    if (!parsed.length) return;
-
-    const state = readChatState();
-    const merged = mergeCharacterStates(state.characters, parsed);
-    const timestamp = new Date().toISOString();
-
-    state.characters = merged;
-    state.updatedAt = timestamp;
-    state.lastMessageId = String(messageId);
-
-    // SillyTavern local variables are chat-scoped and persist in chat metadata.
-    setLocalVariable(STATE_KEY, JSON.stringify(state));
-    saveHistory(messageId, parsed, timestamp);
-    scheduleRender(messageId, merged);
+function queueRebuild() {
+    if (rebuildQueued) return;
+    rebuildQueued = true;
+    window.setTimeout(() => {
+        rebuildQueued = false;
+        rebuildFromChat();
+    }, 80);
 }
 
 function restoreLatestPanel() {
-    const context = getContext();
-    const state = readChatState();
-    if (!state.characters.length || !Array.isArray(context.chat)) return;
-
-    const lastAssistant = context.chat
-        .map((message, index) => ({ message, index }))
-        .reverse()
-        .find(item => item.message && !item.message.is_user && !item.message.is_system);
-
-    if (lastAssistant) scheduleRender(lastAssistant.index, state.characters);
+    rebuildFromChat();
 }
 
 function init() {
     if (initialized) return;
     initialized = true;
 
-    if (!event_types.MESSAGE_RECEIVED || !event_types.CHAT_CHANGED) {
-        console.error("[" + EXTENSION_ID + "] Required SillyTavern events are unavailable.");
-        return;
+    const requiredEvents = [
+        event_types.MESSAGE_RECEIVED,
+        event_types.MESSAGE_UPDATED,
+        event_types.MESSAGE_EDITED,
+        event_types.MESSAGE_SWIPED,
+        event_types.MESSAGE_DELETED,
+        event_types.MESSAGE_SWIPE_DELETED,
+        event_types.CHAT_CHANGED,
+    ];
+
+    const missingEvents = requiredEvents.filter(eventName => !eventName);
+    if (missingEvents.length) {
+        console.error("[" + EXTENSION_ID + "] Some host events are unavailable; lifecycle support may be limited.");
     }
 
-    eventSource.on(event_types.MESSAGE_RECEIVED, handleMessage);
-    eventSource.on(event_types.CHAT_CHANGED, () => window.setTimeout(restoreLatestPanel, 250));
+    for (const eventName of requiredEvents.filter(Boolean)) {
+        eventSource.on(eventName, queueRebuild);
+    }
 
     console.info("[" + EXTENSION_ID + "] loaded");
     window.setTimeout(restoreLatestPanel, 500);

@@ -2,7 +2,7 @@
 
 A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 
-## MVP foundation (0.1.0)
+## MVP foundation (0.1.1)
 
 - Manifest-based extension loading.
 - Regex extraction of `<status>` and per-character blocks.
@@ -10,8 +10,9 @@ A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 - Conservative merge with previous character state.
 - Chat-scoped persistence using SillyTavern's native `getLocalVariable` / `setLocalVariable` APIs.
 - DOM card rendering with `textContent`; status values are never interpreted as HTML.
+- Transcript-based state reconstruction after message receive, update, edit, swipe, deletion, and chat switch.
+- Per-message state snapshots in the bounded history log.
 - Responsive starter CSS.
-- AI output contract in [prompt-template.md](./prompt-template.md).
 
 ## Development install
 
@@ -25,17 +26,17 @@ Reload the host and enable **Dynamic Status HUD** in the Extensions menu.
 
 See [prompt-template.md](./prompt-template.md). Use one `<character id="stable-id">` block per character inside one `<status>` block.
 
-## Current MVP limitations
+## Current limitations / verification
 
 - Runtime verification against the exact TauriTavern 2.5.1 build is still required.
-- The current implementation keeps the latest merged state and appends it to the latest processed assistant message; per-message historical rendering and regeneration rollback are not implemented.
-- Field deletion / explicit end-of-state semantics are not implemented.
+- The host transcript is treated as the source of truth; state is recomputed after lifecycle events. Exact event behavior should still be verified in the target fork.
+- Field deletion / explicit end-of-state semantics are not implemented; omitted fields continue to inherit.
 - Settings UI, theme editor, user editing, export/import, and history browser are planned.
 - Prompt insertion into an existing preset is manual for this MVP.
-- Event timing and message DOM selectors must be verified in the target host.
+- The raw `<status>` block is not yet hidden from the message body.
 
 ## Development
 
 - `main`: stable line.
-- `dev-mvp-foundation`: MVP implementation.
+- `dev-mvp-foundation`: active implementation.
 - Keep work on the development branch until it is installed and tested.
