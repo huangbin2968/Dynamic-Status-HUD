@@ -2,7 +2,7 @@
 
 A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 
-## MVP foundation (0.1.8)
+## MVP foundation (0.1.9)
 
 - Regex status extraction, dynamic item parsing, and conservative multi-character state merging.
 - Chat-scoped persistence and transcript-based reconstruction after message lifecycle events.
@@ -15,7 +15,8 @@ A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 - Explicit field deletion via `删除字段：字段A、字段B` or `字段名：!delete`; stable character IDs support aliases and identity changes.
 - Per-message change tracking: added, updated, and removed fields are summarized and highlighted.
 - Character presence states: `角色状态：暂时离场` keeps a character card as away; `角色状态：永久退场` marks a terminal exit; `角色状态：在场` or `角色状态：复活` restores active presence.
-- Recent change timeline in extension settings, with configurable transcript-derived history retention (20–500 status entries).
+- Recent change timeline in extension settings, with configurable transcript-derived history retention (20–500 status entries) and per-character filtering.
+- Expandable character-card details show the full field set (including fields hidden from the compact card), field categories, stable ID, and presence state.
 
 ## Development install
 

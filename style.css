@@ -67,3 +67,14 @@
 .dsh-history-entry { padding:.5rem .6rem; margin:.35rem 0; border-left:2px solid var(--dsh-accent); background:color-mix(in srgb,var(--dsh-accent) 6%,transparent); border-radius:0 8px 8px 0; }
 .dsh-history-entry time { display:block; font-size:.75em; opacity:.65; margin-bottom:.15rem; }
 .dsh-history-entry__names { font-size:.78em; opacity:.7; margin-top:.15rem; overflow-wrap:anywhere; }
+
+.dsh-card__details { margin-top:.65rem; border-top:1px solid rgba(160,160,160,.18); padding-top:.45rem; }
+.dsh-card__details summary { cursor:pointer; color:var(--dsh-card-accent,var(--dsh-accent)); font-size:.82em; font-weight:600; }
+.dsh-card__detail-meta { margin:.45rem 0; opacity:.65; font-size:.76em; overflow-wrap:anywhere; }
+.dsh-card__detail-list { display:grid; gap:.3rem; }
+.dsh-card__detail-row { display:grid; grid-template-columns:minmax(6rem,30%) minmax(0,1fr); gap:.55rem; padding:.3rem 0; border-top:1px solid rgba(160,160,160,.1); }
+.dsh-card__detail-label { font-size:.78em; opacity:.72; }
+.dsh-card__detail-value { min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:.86em; }
+.dsh-history-filter { margin:.25rem 0 .5rem; }
+.dsh-history-filter select { min-width:0; width:100%; }
+@media(max-width:520px) { .dsh-card__detail-row { grid-template-columns:1fr; gap:.15rem; } }

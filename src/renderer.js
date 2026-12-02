@@ -4,13 +4,15 @@ function textElement(tag, className, text) {
     element.textContent = String(text == null ? "" : text);
     return element;
 }
+function presenceLabel(presence) {
+    return ({ active: "在场", away: "暂时离场", exited: "永久退场" })[presence] || "状态未知";
+}
 export function renderStatusPanel(characters, settings = {}, changeSet = null) {
     if (!Array.isArray(characters) || characters.length === 0) return null;
     const theme = ["gold","sakura","ocean","violet","emerald","custom"].includes(settings.theme) ? settings.theme : "gold";
     const layout = ["vertical","grid","horizontal"].includes(settings.layout) ? settings.layout : "vertical";
     const root = document.createElement("section");
-    root.className = "dsh-panel dsh-theme-" + theme + " dsh-layout-" + layout
-        + (settings.compact ? " dsh-panel--compact" : "");
+    root.className = "dsh-panel dsh-theme-" + theme + " dsh-layout-" + layout + (settings.compact ? " dsh-panel--compact" : "");
     root.setAttribute("aria-label", "动态状态栏");
     if (theme === "custom" && /^#[0-9a-f]{6}$/i.test(settings.accentColor || "")) root.style.setProperty("--dsh-accent", settings.accentColor);
     if (settings.showHeader !== false) root.append(textElement("div", "dsh-panel__header", "📋 动态状态栏"));
@@ -36,12 +38,10 @@ export function renderStatusPanel(characters, settings = {}, changeSet = null) {
         card.append(textElement("h3", "dsh-card__name", override.displayName || character.name || "未命名角色"));
         if (character.presence === "away" || character.presence === "exited") {
             card.classList.add(character.presence === "exited" ? "dsh-card--exited" : "dsh-card--away");
-            card.append(textElement("span", "dsh-presence-badge", character.presence === "exited" ? "永久退场" : "暂时离场"));
+            card.append(textElement("span", "dsh-presence-badge", presenceLabel(character.presence)));
         }
-        if (change?.presenceChanged) {
-            const labels = { active: "在场", away: "暂时离场", exited: "永久退场" };
-            card.append(textElement("div", "dsh-card__presence-change", "角色状态：" + (labels[change.previousPresence] || "未知") + " → " + (labels[change.currentPresence] || "未知")));
-        }
+        if (change?.presenceChanged) card.append(textElement("div", "dsh-card__presence-change",
+            "角色状态：" + presenceLabel(change.previousPresence) + " → " + presenceLabel(change.currentPresence)));
         if (change && (change.addedFields.length || change.updatedFields.length || change.removedFields.length)) {
             const parts = [];
             if (change.addedFields.length) parts.push("新增 " + change.addedFields.length);
@@ -52,7 +52,8 @@ export function renderStatusPanel(characters, settings = {}, changeSet = null) {
         }
         const hiddenFields = new Set(Array.isArray(override.hiddenFields) ? override.hiddenFields : []);
         const order = Array.isArray(override.fieldOrder) ? override.fieldOrder : [];
-        const visibleItems = (Array.isArray(character.items) ? character.items : []).filter(item => !hiddenFields.has(item.label)).sort((a,b) => {
+        const allItems = Array.isArray(character.items) ? character.items : [];
+        const visibleItems = allItems.filter(item => !hiddenFields.has(item.label)).sort((a,b) => {
             const ai=order.indexOf(a.label), bi=order.indexOf(b.label); return (ai<0?9999:ai)-(bi<0?9999:bi);
         });
         for (const item of visibleItems) {
@@ -66,6 +67,26 @@ export function renderStatusPanel(characters, settings = {}, changeSet = null) {
         }
         for (const removed of change?.removedFields || []) card.append(textElement("div", "dsh-card__removed", "已移除：" + removed));
         if (settings.showComments !== false && character.comment) card.append(textElement("p", "dsh-card__comment", character.comment));
+        const details = document.createElement("details");
+        details.className = "dsh-card__details";
+        const summary = document.createElement("summary");
+        summary.textContent = "查看完整资料";
+        details.append(summary);
+        const meta = textElement("div", "dsh-card__detail-meta", "角色 ID：" + (character.id || "未知") + " · " + presenceLabel(character.presence || "active"));
+        details.append(meta);
+        const detailList = document.createElement("div");
+        detailList.className = "dsh-card__detail-list";
+        if (!allItems.length) detailList.append(textElement("p", "dsh-settings__hint", "暂无状态字段"));
+        for (const item of allItems) {
+            const detailRow = document.createElement("div");
+            detailRow.className = "dsh-card__detail-row";
+            detailRow.append(textElement("span", "dsh-card__detail-label", item.label + (item.category ? " · " + item.category : "")));
+            detailRow.append(textElement("span", "dsh-card__detail-value", item.value));
+            detailList.append(detailRow);
+        }
+        details.append(detailList);
+        if (character.comment) details.append(textElement("p", "dsh-card__comment", "旁观者短评：" + character.comment));
+        card.append(details);
         cards.append(card);
     }
     root.append(cards);

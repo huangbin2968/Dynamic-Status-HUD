@@ -181,37 +181,78 @@ function renderHistoryTimeline(root) {
     title.className = "dsh-settings__subheading";
     title.textContent = "最近状态变化";
     host.append(title);
-    const entries = historyEntries.filter(entry => {
-        const changes = entry.changes || {};
-        return (changes.added || 0) + (changes.updated || 0) + (changes.removed || 0) + (changes.presenceChanges || 0) > 0;
-    }).slice(-20).reverse();
-    if (!entries.length) {
-        const empty = document.createElement("p");
-        empty.className = "dsh-settings__hint";
-        empty.textContent = "当前聊天还没有可显示的状态变化记录。";
-        host.append(empty);
-        return;
+    const filterWrap = document.createElement("label");
+    filterWrap.className = "dsh-settings__field dsh-history-filter";
+    const filterCaption = document.createElement("span");
+    filterCaption.textContent = "筛选角色";
+    const filter = document.createElement("select");
+    filter.setAttribute("aria-label", "按角色筛选状态变化");
+    const allOption = document.createElement("option");
+    allOption.value = "*";
+    allOption.textContent = "全部角色";
+    filter.append(allOption);
+    const characterMap = new Map();
+    for (const entry of historyEntries) {
+        for (const change of entry.changes?.characters || []) {
+            if (change.id) characterMap.set(String(change.id), change.name || change.id);
+        }
+        for (const character of entry.characters || []) {
+            if (character.id) characterMap.set(String(character.id), character.name || character.id);
+        }
     }
-    for (const entry of entries) {
-        const row = document.createElement("div");
-        row.className = "dsh-history-entry";
-        const time = document.createElement("time");
-        const date = new Date(entry.timestamp);
-        time.textContent = Number.isNaN(date.getTime()) ? "时间未知" : date.toLocaleString();
-        const summary = document.createElement("div");
-        const changes = entry.changes || {};
-        const parts = [];
-        if (changes.added) parts.push("新增 " + changes.added);
-        if (changes.updated) parts.push("更新 " + changes.updated);
-        if (changes.removed) parts.push("移除 " + changes.removed);
-        if (changes.presenceChanges) parts.push("角色状态变化 " + changes.presenceChanges);
-        summary.textContent = parts.join(" · ");
-        const names = document.createElement("div");
-        names.className = "dsh-history-entry__names";
-        names.textContent = (changes.characters || []).map(change => change.name || change.id).filter(Boolean).join("、");
-        row.append(time, summary, names);
-        host.append(row);
+    for (const [id, name] of characterMap) {
+        const option = document.createElement("option");
+        option.value = id;
+        option.textContent = name;
+        filter.append(option);
     }
+    filterWrap.append(filterCaption, filter);
+    host.append(filterWrap);
+    const list = document.createElement("div");
+    list.className = "dsh-history-list";
+    host.append(list);
+    const renderEntries = () => {
+        list.replaceChildren();
+        const selectedId = filter.value;
+        const entries = historyEntries.filter(entry => {
+            const changes = entry.changes || {};
+            const hasChanges = (changes.added || 0) + (changes.updated || 0) + (changes.removed || 0) + (changes.presenceChanges || 0) > 0;
+            if (!hasChanges) return false;
+            if (selectedId === "*") return true;
+            return (changes.characters || []).some(change => String(change.id) === selectedId)
+                || (entry.characters || []).some(character => String(character.id) === selectedId && (changes.characters || []).some(change => String(change.id) === selectedId));
+        }).slice(-20).reverse();
+        if (!entries.length) {
+            const empty = document.createElement("p");
+            empty.className = "dsh-settings__hint";
+            empty.textContent = "这个角色暂无可显示的状态变化记录。";
+            list.append(empty);
+            return;
+        }
+        for (const entry of entries) {
+            const changes = entry.changes || {};
+            const row = document.createElement("div");
+            row.className = "dsh-history-entry";
+            const time = document.createElement("time");
+            const date = new Date(entry.timestamp);
+            time.textContent = Number.isNaN(date.getTime()) ? "时间未知" : date.toLocaleString();
+            const summary = document.createElement("div");
+            const parts = [];
+            if (changes.added) parts.push("新增 " + changes.added);
+            if (changes.updated) parts.push("更新 " + changes.updated);
+            if (changes.removed) parts.push("移除 " + changes.removed);
+            if (changes.presenceChanges) parts.push("角色状态变化 " + changes.presenceChanges);
+            summary.textContent = parts.join(" · ");
+            const names = document.createElement("div");
+            names.className = "dsh-history-entry__names";
+            names.textContent = (changes.characters || []).filter(change => selectedId === "*" || String(change.id) === selectedId)
+                .map(change => change.name || change.id).filter(Boolean).join("、");
+            row.append(time, summary, names);
+            list.append(row);
+        }
+    };
+    filter.addEventListener("change", renderEntries);
+    renderEntries();
 }
 function getMessageElement(messageId) {
     const id = String(messageId);
