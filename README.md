@@ -1,43 +1,41 @@
 # 📋 Dynamic Status HUD
 
-A modular, multi-character dynamic status HUD extension for TauriTavern / SillyTavern.
+A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 
 ## MVP foundation (0.1.0)
 
-- SillyTavern extension manifest and entry point.
-- Regex extraction of <status> and per-character blocks.
-- Dynamic label/value parsing (no fixed field catalogue).
-- Conservative merge of incoming fields with prior character state.
-- Chat-scoped persistence through SillyTavern native local variables.
-- DOM-based card rendering with textContent; untrusted values are not interpreted as HTML.
+- Manifest-based extension loading.
+- Regex extraction of `<status>` and per-character blocks.
+- Dynamic label/value parsing.
+- Conservative merge with previous character state.
+- Chat-scoped persistence using SillyTavern's native `getLocalVariable` / `setLocalVariable` APIs.
+- DOM card rendering with `textContent`; status values are never interpreted as HTML.
 - Responsive starter CSS.
-- AI output contract in prompt-template.md.
-
-## Compatibility
-
-Targets SillyTavern 1.19.1 baseline and TauriTavern 2.4.x. Runtime verification is still required against actual host builds.
+- AI output contract in [prompt-template.md](./prompt-template.md).
 
 ## Development install
 
 Copy this repository folder into:
-SillyTavern/public/scripts/extensions/third-party/Dynamic-Status-HUD
 
-Reload the host and enable Dynamic Status HUD in the Extensions menu.
+`SillyTavern/public/scripts/extensions/third-party/Dynamic-Status-HUD`
+
+Reload the host and enable **Dynamic Status HUD** in the Extensions menu.
 
 ## AI output format
 
-See prompt-template.md. The MVP parser accepts <status> with one or more <character id="..."> blocks and line-based fields.
+See [prompt-template.md](./prompt-template.md). Use one `<character id="stable-id">` block per character inside one `<status>` block.
 
 ## Current MVP limitations
 
-- The renderer appends a panel to the latest assistant message; per-message snapshots and regeneration rollback are not implemented yet.
-- Field deletion / explicit end-of-state semantics are not implemented yet.
-- Settings UI, theme editor, user editing, export/import, and full history browser are planned follow-ups.
-- Prompt insertion into an existing preset is currently manual using prompt-template.md.
-- Event timing and message DOM selectors must be verified against the exact SillyTavern/TauriTavern build before stable release.
+- Runtime verification against the exact TauriTavern 2.5.1 build is still required.
+- The current implementation keeps the latest merged state and appends it to the latest processed assistant message; per-message historical rendering and regeneration rollback are not implemented.
+- Field deletion / explicit end-of-state semantics are not implemented.
+- Settings UI, theme editor, user editing, export/import, and history browser are planned.
+- Prompt insertion into an existing preset is manual for this MVP.
+- Event timing and message DOM selectors must be verified in the target host.
 
 ## Development
 
-- main: stable integration line.
-- dev-mvp-foundation: first MVP implementation.
-- Keep experimental work on development branches until tested.
+- `main`: stable line.
+- `dev-mvp-foundation`: MVP implementation.
+- Keep work on the development branch until it is installed and tested.
