@@ -48,7 +48,6 @@ export function renderStatusPanel(characters, settings = {}, changeSet = null) {
         card.append(cardTop);
         if (character.presence === "away" || character.presence === "exited") {
             card.classList.add(character.presence === "exited" ? "dsh-card--exited" : "dsh-card--away");
-            card.append(textElement("span", "dsh-presence-badge", presenceLabel(character.presence)));
         }
         if (change?.presenceChanged) card.append(textElement("div", "dsh-card__presence-change",
             "角色状态：" + presenceLabel(change.previousPresence) + " → " + presenceLabel(change.currentPresence)));

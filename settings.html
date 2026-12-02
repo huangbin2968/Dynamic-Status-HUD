@@ -20,18 +20,11 @@
    <div class="dsh-backup-tools"><button id="dsh-export-settings" type="button">导出设置备份</button><label class="dsh-backup-import">导入设置备份<input id="dsh-import-settings" type="file" accept="application/json,.json"></label></div>
    <p class="dsh-settings__hint">备份包含插件设置和角色卡片自定义项，不包含聊天正文；导入后状态历史会从当前聊天重新生成。</p>
    <hr>
+   <div id="dsh-history-timeline" class="dsh-history-timeline"></div>
    <hr>
-   <details class="dsh-settings__group" open>
-    <summary>状态历史浏览器</summary>
-    <p class="dsh-settings__hint">按角色、关键词和时间范围查找状态变化，并导出单个角色的历史记录。</p>
-    <div id="dsh-history-timeline" class="dsh-history-timeline"></div>
-   </details>
-   <hr>
-   <details class="dsh-settings__group">
-    <summary>角色卡片精细控制</summary>
-    <p class="dsh-settings__hint">按角色分别设置显示、名称、强调色、字段显隐与字段顺序。设置只作用于当前扩展配置。</p>
-    <div id="dsh-character-manager" class="dsh-character-manager"></div>
-   </details>
+   <div class="dsh-settings__subheading">角色卡片精细控制</div>
+   <p class="dsh-settings__hint">按角色分别设置显示、名称、强调色、字段显隐与字段顺序。设置只作用于当前扩展配置。</p>
+   <div id="dsh-character-manager" class="dsh-character-manager"></div>
   </div>
  </div>
 </div>
