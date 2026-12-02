@@ -1,0 +1,11 @@
+{
+  "display_name": "📋 动态状态栏 Dynamic Status Bar",
+  "author": "huangbin2968",
+  "version": "0.1.0",
+  "js": "index.js",
+  "css": "style.css",
+  "homePage": "https://github.com/huangbin2968/Dynamic-Status-HUD",
+  "auto_update": true,
+  "minimum_client_version": "1.16.0",
+  "dependencies": []
+}
