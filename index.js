@@ -57,12 +57,22 @@
       (items || '<p class="dsb-empty">等待角色状态数据……</p>') + '</div>' +
       (ch.commentary ? '<p class="dsb-commentary">' + esc(ch.commentary) + '</p>' : "") + '</section>';
   }
+  function dockToComposer(root) {
+    const composer = document.querySelector("#send_form");
+    if (!composer) return;
+    const top = composer.getBoundingClientRect().top;
+    const viewportHeight = window.visualViewport?.height || window.innerHeight;
+    const bottom = Math.max(8, viewportHeight - top + 8);
+    root.style.bottom = `calc(${bottom}px + env(safe-area-inset-bottom))`;
+    root.style.maxHeight = `min(68vh, ${Math.max(120, top - 20)}px)`;
+  }
   function render() {
     queued = false;
     let root = document.getElementById(ROOT_ID);
     if (!root) { root = document.createElement("aside"); root.id = ROOT_ID; root.setAttribute("aria-label","动态状态栏"); document.body.appendChild(root); }
     if (!prefs.enabled) { root.hidden = true; return; }
     root.hidden = false;
+    dockToComposer(root);
     const state = latestState(), chars = state.characters.slice(0, 12);
     const stamp = state.updated_at ? "更新于 " + esc(state.updated_at) : "随剧情更新";
     const body = chars.length ? chars.map(card).join("") :
@@ -95,6 +105,10 @@
   }
   function start() {
     readPrefs(); addSettings(); schedule();
+    window.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule, true);
+    window.visualViewport?.addEventListener("resize", schedule);
+    window.visualViewport?.addEventListener("scroll", schedule);
     const chat = document.getElementById("chat");
     if (chat) { observer = new MutationObserver(schedule); observer.observe(chat, { childList:true, subtree:true, characterData:true }); }
     const settingsObserver = new MutationObserver(addSettings);
