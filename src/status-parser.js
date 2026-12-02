@@ -43,8 +43,9 @@ function splitControlFields(fields) {
 }
 function parsePresence(value) {
     const normalized = String(value || "").trim().toLowerCase();
-    if (/离场|离开|暂离|不在场|退场|away|absent/.test(normalized)) return "away";
-    if (/登场|在场|返回|回归|出现|active|present/.test(normalized)) return "active";
+    if (/永久退场|死亡|永久离开|彻底离场|exited|dead/.test(normalized)) return "exited";
+    if (/暂时离场|暂时退场|暂离|离开场景|不在场|away|absent/.test(normalized)) return "away";
+    if (/复活|重新登场|回归|返回|在场|登场|active|present/.test(normalized)) return "active";
     return "";
 }
 function toCharacter(fields, idHint) {

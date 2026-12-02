@@ -52,6 +52,13 @@ A single field can also be cleared by setting its value to `!delete`.
 ## Character presence
 
 - If a character leaves the current scene but remains part of the story, set `角色状态：暂时离场`.
-- When they return, set `角色状态：在场`.
+- When they return, set `角色状态：在场` or `角色状态：回归`.
 - Do not delete the character or their persistent facts merely because they are absent from the current scene.
 - Use field deletion only for facts that have actually become invalid.
+
+## Permanent departure
+
+- Use `角色状态：永久退场` only when the character has permanently left the story, died, or otherwise reached a terminal exit.
+- A permanent exit keeps the character card and past facts visible as an archived/ended character; it does not erase their history.
+- If the story explicitly brings the character back (for example, resurrection), use `角色状态：复活` to restore active presence.
+- Do not use permanent departure for ordinary scene changes or temporary absences.

@@ -12,7 +12,7 @@ const SETTINGS_KEY = "dynamic_status_hud";
 const DEFAULT_SETTINGS = Object.freeze({
     enabled: true, hideSource: true, showHeader: true, compact: false, debug: false,
     theme: "gold", layout: "vertical", accentColor: "#c9a45c", showComments: true,
-    characterOverrides: {},
+    characterOverrides: {}, historyLimit: 100,
 });
 const THEMES = ["gold", "sakura", "ocean", "violet", "emerald", "custom"];
 const LAYOUTS = ["vertical", "grid", "horizontal"];
@@ -22,6 +22,7 @@ const STATUS_CLOSE_RE = /<\/status\s*>/i;
 let initialized = false;
 let rebuildQueued = false;
 let settings = { ...DEFAULT_SETTINGS };
+let historyEntries = [];
 
 function loadSettings() {
     const context = getContext();
@@ -32,6 +33,7 @@ function loadSettings() {
     settings.characterOverrides = saved.characterOverrides && typeof saved.characterOverrides === "object" ? saved.characterOverrides : {};
     if (!THEMES.includes(settings.theme)) settings.theme = DEFAULT_SETTINGS.theme;
     if (!LAYOUTS.includes(settings.layout)) settings.layout = DEFAULT_SETTINGS.layout;
+    settings.historyLimit = Math.max(20, Math.min(500, Number.parseInt(settings.historyLimit, 10) || DEFAULT_SETTINGS.historyLimit));
     allSettings[SETTINGS_KEY] = settings;
     context.saveSettingsDebounced?.();
 }
@@ -55,7 +57,7 @@ async function initSettingsUI() {
             if (input.type === "checkbox") input.checked = Boolean(settings[key]);
             else input.value = String(settings[key] ?? DEFAULT_SETTINGS[key]);
             input.addEventListener("change", () => {
-                settings[key] = input.type === "checkbox" ? input.checked : input.value;
+                settings[key] = input.type === "checkbox" ? input.checked : (key === "historyLimit" ? Math.max(20, Math.min(500, Number.parseInt(input.value, 10) || DEFAULT_SETTINGS.historyLimit)) : input.value);
                 if (key === "theme" && settings.theme !== "custom") {
                     const colorInput = root.querySelector('[data-dsh-setting="accentColor"]');
                     if (colorInput) colorInput.disabled = settings.theme !== "custom";
@@ -68,6 +70,7 @@ async function initSettingsUI() {
             }
         });
         renderCharacterManager(root);
+        renderHistoryTimeline(root);
     } catch (error) {
         console.error("[" + EXTENSION_ID + "] Failed to initialize settings UI:", error);
     }
@@ -170,6 +173,46 @@ function renderCharacterManager(root) {
         host.append(section);
     }
 }
+function renderHistoryTimeline(root) {
+    const host = root.querySelector("#dsh-history-timeline");
+    if (!host) return;
+    host.replaceChildren();
+    const title = document.createElement("div");
+    title.className = "dsh-settings__subheading";
+    title.textContent = "最近状态变化";
+    host.append(title);
+    const entries = historyEntries.filter(entry => {
+        const changes = entry.changes || {};
+        return (changes.added || 0) + (changes.updated || 0) + (changes.removed || 0) + (changes.presenceChanges || 0) > 0;
+    }).slice(-20).reverse();
+    if (!entries.length) {
+        const empty = document.createElement("p");
+        empty.className = "dsh-settings__hint";
+        empty.textContent = "当前聊天还没有可显示的状态变化记录。";
+        host.append(empty);
+        return;
+    }
+    for (const entry of entries) {
+        const row = document.createElement("div");
+        row.className = "dsh-history-entry";
+        const time = document.createElement("time");
+        const date = new Date(entry.timestamp);
+        time.textContent = Number.isNaN(date.getTime()) ? "时间未知" : date.toLocaleString();
+        const summary = document.createElement("div");
+        const changes = entry.changes || {};
+        const parts = [];
+        if (changes.added) parts.push("新增 " + changes.added);
+        if (changes.updated) parts.push("更新 " + changes.updated);
+        if (changes.removed) parts.push("移除 " + changes.removed);
+        if (changes.presenceChanges) parts.push("角色状态变化 " + changes.presenceChanges);
+        summary.textContent = parts.join(" · ");
+        const names = document.createElement("div");
+        names.className = "dsh-history-entry__names";
+        names.textContent = (changes.characters || []).map(change => change.name || change.id).filter(Boolean).join("、");
+        row.append(time, summary, names);
+        host.append(row);
+    }
+}
 function getMessageElement(messageId) {
     const id = String(messageId);
     if (!/^\d+$/.test(id)) return null;
@@ -235,9 +278,10 @@ function rebuildFromChat() {
         characters, updatedAt: new Date().toISOString(),
         lastMessageId: entries.length ? entries[entries.length - 1].messageId : null,
     }));
-    setLocalVariable(HISTORY_KEY, JSON.stringify({ entries: entries.slice(-100) }));
+    historyEntries = entries.slice(-settings.historyLimit);
+    setLocalVariable(HISTORY_KEY, JSON.stringify({ entries: historyEntries }));
     const settingsRoot = document.querySelector("#dsh-settings");
-    if (settingsRoot) renderCharacterManager(settingsRoot);
+    if (settingsRoot) { renderCharacterManager(settingsRoot); renderHistoryTimeline(settingsRoot); }
     clearRenderedPanels();
     for (const entry of entries) scheduleRender(Number(entry.messageId), entry.characters, entry.changes);
 }

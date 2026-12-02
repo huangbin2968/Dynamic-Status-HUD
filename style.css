@@ -61,3 +61,9 @@
  .dsh-card { padding:.75rem; } .dsh-item { grid-template-columns:1fr; gap:.2rem; }
  .dsh-layout-grid .dsh-panel__cards { grid-template-columns:1fr; }
 }
+
+.dsh-card--exited { opacity:.48; filter:grayscale(.55); }
+.dsh-card__presence-change { margin:-.2rem 0 .45rem; font-size:.78em; color:var(--dsh-accent); opacity:.85; }
+.dsh-history-entry { padding:.5rem .6rem; margin:.35rem 0; border-left:2px solid var(--dsh-accent); background:color-mix(in srgb,var(--dsh-accent) 6%,transparent); border-radius:0 8px 8px 0; }
+.dsh-history-entry time { display:block; font-size:.75em; opacity:.65; margin-bottom:.15rem; }
+.dsh-history-entry__names { font-size:.78em; opacity:.7; margin-top:.15rem; overflow-wrap:anywhere; }

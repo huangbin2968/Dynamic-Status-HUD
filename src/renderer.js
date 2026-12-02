@@ -15,11 +15,12 @@ export function renderStatusPanel(characters, settings = {}, changeSet = null) {
     if (theme === "custom" && /^#[0-9a-f]{6}$/i.test(settings.accentColor || "")) root.style.setProperty("--dsh-accent", settings.accentColor);
     if (settings.showHeader !== false) root.append(textElement("div", "dsh-panel__header", "📋 动态状态栏"));
     const changesById = new Map((changeSet?.characters || []).map(change => [change.id, change]));
-    if (changeSet && (changeSet.added || changeSet.updated || changeSet.removed)) {
+    if (changeSet && (changeSet.added || changeSet.updated || changeSet.removed || changeSet.presenceChanges)) {
         const parts = [];
         if (changeSet.added) parts.push("新增 " + changeSet.added);
         if (changeSet.updated) parts.push("更新 " + changeSet.updated);
         if (changeSet.removed) parts.push("移除 " + changeSet.removed);
+        if (changeSet.presenceChanges) parts.push("角色状态变化 " + changeSet.presenceChanges);
         root.append(textElement("div", "dsh-change-summary", parts.join(" · ")));
     }
     const cards = document.createElement("div");
@@ -33,15 +34,20 @@ export function renderStatusPanel(characters, settings = {}, changeSet = null) {
         card.dataset.characterId = String(character.id || "");
         if (/^#[0-9a-f]{6}$/i.test(override.accentColor || "")) card.style.setProperty("--dsh-card-accent", override.accentColor);
         card.append(textElement("h3", "dsh-card__name", override.displayName || character.name || "未命名角色"));
-        if (character.presence === "away") {
-            card.classList.add("dsh-card--away");
-            card.append(textElement("span", "dsh-presence-badge", "暂时离场"));
+        if (character.presence === "away" || character.presence === "exited") {
+            card.classList.add(character.presence === "exited" ? "dsh-card--exited" : "dsh-card--away");
+            card.append(textElement("span", "dsh-presence-badge", character.presence === "exited" ? "永久退场" : "暂时离场"));
+        }
+        if (change?.presenceChanged) {
+            const labels = { active: "在场", away: "暂时离场", exited: "永久退场" };
+            card.append(textElement("div", "dsh-card__presence-change", "角色状态：" + (labels[change.previousPresence] || "未知") + " → " + (labels[change.currentPresence] || "未知")));
         }
         if (change && (change.addedFields.length || change.updatedFields.length || change.removedFields.length)) {
             const parts = [];
             if (change.addedFields.length) parts.push("新增 " + change.addedFields.length);
             if (change.updatedFields.length) parts.push("更新 " + change.updatedFields.length);
             if (change.removedFields.length) parts.push("移除 " + change.removedFields.length);
+            if (change.nameChanged) parts.push("名称变化");
             card.append(textElement("div", "dsh-card__change", parts.join(" · ")));
         }
         const hiddenFields = new Set(Array.isArray(override.hiddenFields) ? override.hiddenFields : []);
