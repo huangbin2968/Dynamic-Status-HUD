@@ -47,8 +47,11 @@ Example:
 </character>
 </status>
 
-You may also clear one field by setting its value to !delete:
+A single field can also be cleared by setting its value to `!delete`.
 
-关系：!delete
+## Character presence
 
-Do not delete a field merely because it was not mentioned in the current reply. Only explicitly delete facts that have ended or become invalid.
+- If a character leaves the current scene but remains part of the story, set `角色状态：暂时离场`.
+- When they return, set `角色状态：在场`.
+- Do not delete the character or their persistent facts merely because they are absent from the current scene.
+- Use field deletion only for facts that have actually become invalid.

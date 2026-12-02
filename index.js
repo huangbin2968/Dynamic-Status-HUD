@@ -3,6 +3,7 @@ import { eventSource, event_types } from "../../../../script.js";
 import { setLocalVariable } from "../../../../variables.js";
 import { parseStatusPayload, mergeCharacterStates } from "./src/status-parser.js";
 import { renderStatusPanel } from "./src/renderer.js";
+import { createChangeSet } from "./src/change-tracker.js";
 
 const EXTENSION_ID = "dynamic-status-hud";
 const STATE_KEY = "dsh_state_v1";
@@ -53,15 +54,14 @@ async function initSettingsUI() {
             if (!(key in DEFAULT_SETTINGS)) return;
             if (input.type === "checkbox") input.checked = Boolean(settings[key]);
             else input.value = String(settings[key] ?? DEFAULT_SETTINGS[key]);
-            const handler = () => {
+            input.addEventListener("change", () => {
                 settings[key] = input.type === "checkbox" ? input.checked : input.value;
                 if (key === "theme" && settings.theme !== "custom") {
                     const colorInput = root.querySelector('[data-dsh-setting="accentColor"]');
                     if (colorInput) colorInput.disabled = settings.theme !== "custom";
                 }
                 saveSettings();
-            };
-            input.addEventListener("change", handler);
+            });
             if (key === "theme") {
                 const colorInput = root.querySelector('[data-dsh-setting="accentColor"]');
                 if (colorInput) colorInput.disabled = settings.theme !== "custom";
@@ -199,18 +199,18 @@ function updateStatusSourceVisibility(target) {
 function clearRenderedPanels() {
     document.querySelectorAll(".mes_text > .dsh-panel").forEach(element => element.remove());
 }
-function renderForMessage(messageId, characters) {
+function renderForMessage(messageId, characters, changes = null) {
     const target = getMessageElement(messageId);
     if (!target) return false;
     target.querySelectorAll(":scope > .dsh-panel").forEach(element => element.remove());
     updateStatusSourceVisibility(target);
     if (!settings.enabled) return true;
-    const panel = renderStatusPanel(characters, settings);
+    const panel = renderStatusPanel(characters, settings, changes);
     if (panel) target.append(panel);
     return Boolean(panel);
 }
-function scheduleRender(messageId, characters) {
-    for (const delay of RENDER_RETRY_DELAYS) window.setTimeout(() => renderForMessage(messageId, characters), delay);
+function scheduleRender(messageId, characters, changes = null) {
+    for (const delay of RENDER_RETRY_DELAYS) window.setTimeout(() => renderForMessage(messageId, characters, changes), delay);
 }
 function rebuildFromChat() {
     const context = getContext();
@@ -221,12 +221,14 @@ function rebuildFromChat() {
         if (!message || message.is_user || message.is_system || typeof message.mes !== "string") return;
         const parsed = parseStatusPayload(message.mes);
         if (!parsed.length) return;
+        const previous = JSON.parse(JSON.stringify(characters));
         characters = mergeCharacterStates(characters, parsed);
+        const changes = createChangeSet(previous, characters);
         entries.push({
             messageId: String(index),
             timestamp: message.send_date || new Date().toISOString(),
             characters: JSON.parse(JSON.stringify(characters)),
-            changes: parsed,
+            changes,
         });
     });
     setLocalVariable(STATE_KEY, JSON.stringify({
@@ -237,7 +239,7 @@ function rebuildFromChat() {
     const settingsRoot = document.querySelector("#dsh-settings");
     if (settingsRoot) renderCharacterManager(settingsRoot);
     clearRenderedPanels();
-    for (const entry of entries) scheduleRender(Number(entry.messageId), entry.characters);
+    for (const entry of entries) scheduleRender(Number(entry.messageId), entry.characters, entry.changes);
 }
 function queueRebuild() {
     if (rebuildQueued) return;

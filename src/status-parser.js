@@ -12,8 +12,7 @@ const CATEGORY_RULES = [
     ["relationship", /关系|好感|亲密|羁绊/],
 ];
 function decodeAttribute(attributes, name) {
-    const source = attributes || "";
-    const match = source.match(new RegExp("(?:^|\\s)" + name + "=[\"']([^\"']*)[\"']", "i"));
+    const match = (attributes || "").match(new RegExp("(?:^|\\s)" + name + "=[\"']([^\"']*)[\"']", "i"));
     return match ? match[1].trim() : "";
 }
 function categorizeField(label) {
@@ -42,14 +41,22 @@ function splitControlFields(fields) {
     }
     return { visibleFields, removeFields: [...new Set(removeFields)] };
 }
+function parsePresence(value) {
+    const normalized = String(value || "").trim().toLowerCase();
+    if (/离场|离开|暂离|不在场|退场|away|absent/.test(normalized)) return "away";
+    if (/登场|在场|返回|回归|出现|active|present/.test(normalized)) return "active";
+    return "";
+}
 function toCharacter(fields, idHint) {
     const nameField = fields.find(item => item.label === "姓名" || item.label.toLowerCase() === "name");
     const name = nameField ? nameField.value : "未命名角色";
+    const presenceField = fields.find(item => ["角色状态", "出场状态", "在场状态"].includes(item.label));
     const controls = splitControlFields(fields);
     return {
         id: idHint || ("name:" + name.toLocaleLowerCase()),
         name,
-        items: controls.visibleFields.filter(item => item.label !== "姓名"),
+        presence: presenceField ? parsePresence(presenceField.value) : "",
+        items: controls.visibleFields.filter(item => item.label !== "姓名" && !["角色状态", "出场状态", "在场状态"].includes(item.label)),
         removeFields: controls.removeFields,
         comment: ""
     };
@@ -89,14 +96,15 @@ export function mergeCharacterStates(previous, incoming) {
         if (!old) {
             const itemMap = new Map((next.items || []).map(item => [item.label, item]));
             for (const label of next.removeFields || []) itemMap.delete(label);
-            map.set(next.id, { ...next, items: [...itemMap.values()], removeFields: [] });
+            map.set(next.id, { ...next, presence: next.presence || "active", items: [...itemMap.values()], removeFields: [] });
             continue;
         }
         const itemMap = new Map((old.items || []).map(item => [item.label, item]));
         for (const label of next.removeFields || []) itemMap.delete(label);
         for (const item of next.items || []) itemMap.set(item.label, item);
         map.set(next.id, {
-            ...old, ...next, items: [...itemMap.values()], removeFields: [],
+            ...old, ...next, presence: next.presence || old.presence || "active",
+            items: [...itemMap.values()], removeFields: [],
             comment: next.comment || old.comment || ""
         });
     }
