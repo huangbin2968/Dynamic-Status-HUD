@@ -45,13 +45,17 @@
     opacity: .88;
     font-size: .88em;
 }
-
-/* Fallback for hosts that preserve <status> as an unknown/custom HTML element. */
-.mes_text status,
-.mes_text [data-dsh-status-source="true"] {
+.mes_text.dsh-hide-status-source status,
+.mes_text.dsh-hide-status-source [data-dsh-status-source="true"] {
     display: none !important;
 }
-
+.dsh-panel--compact { gap: .35rem; margin-top: .5rem; }
+.dsh-panel--compact .dsh-card { padding: .55rem .7rem; border-radius: 10px; }
+.dsh-panel--compact .dsh-card__name { margin-bottom: .35rem; font-size: .98rem; }
+.dsh-panel--compact .dsh-item { padding: .25rem 0; }
+.dsh-settings { margin: .5rem 0; }
+.dsh-settings__row { display: flex; align-items: center; gap: .55rem; padding: .35rem 0; }
+.dsh-settings__hint { opacity: .7; font-size: .85em; margin: .35rem 0 .6rem; }
 @media (max-width: 520px) {
     .dsh-card { padding: .75rem; }
     .dsh-item { grid-template-columns: 1fr; gap: .2rem; }

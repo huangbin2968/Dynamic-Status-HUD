@@ -5,12 +5,14 @@ function textElement(tag, className, text) {
     return element;
 }
 
-export function renderStatusPanel(characters) {
+export function renderStatusPanel(characters, settings = {}) {
     if (!Array.isArray(characters) || characters.length === 0) return null;
     const root = document.createElement("section");
-    root.className = "dsh-panel";
+    root.className = "dsh-panel" + (settings.compact ? " dsh-panel--compact" : "");
     root.setAttribute("aria-label", "动态状态栏");
-    root.append(textElement("div", "dsh-panel__header", "📋 动态状态栏"));
+    if (settings.showHeader !== false) {
+        root.append(textElement("div", "dsh-panel__header", "📋 动态状态栏"));
+    }
 
     for (const character of characters) {
         const card = document.createElement("article");
