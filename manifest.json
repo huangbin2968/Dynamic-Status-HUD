@@ -3,9 +3,13 @@
   "loading_order": 10,
   "requires": [],
   "optional": [],
-  "js": ["index.js"],
-  "css": ["style.css"],
+  "js": [
+    "index.js"
+  ],
+  "css": [
+    "style.css"
+  ],
   "author": "huangbin2968",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "homePage": "https://github.com/huangbin2968/Dynamic-Status-HUD"
 }

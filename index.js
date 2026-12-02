@@ -4,6 +4,7 @@ import { setLocalVariable } from "../../../../variables.js";
 import { parseStatusPayload, mergeCharacterStates } from "./src/status-parser.js";
 import { renderStatusPanel } from "./src/renderer.js";
 import { createChangeSet } from "./src/change-tracker.js";
+import { sanitizeSettings } from "./src/validation.js";
 
 const EXTENSION_ID = "dynamic-status-hud";
 const STATE_KEY = "dsh_state_v1";
@@ -16,7 +17,6 @@ const DEFAULT_SETTINGS = Object.freeze({
 });
 const THEMES = ["gold", "sakura", "ocean", "violet", "emerald", "custom"];
 const LAYOUTS = ["vertical", "grid", "horizontal"];
-const RENDER_RETRY_DELAYS = [0, 100, 300, 800];
 const STATUS_OPEN_RE = /<status(?:\s[^>]*)?>/i;
 const STATUS_CLOSE_RE = /<\/status\s*>/i;
 let initialized = false;
@@ -29,11 +29,7 @@ function loadSettings() {
     context.extensionSettings ??= {};
     const allSettings = context.extensionSettings;
     const saved = allSettings[SETTINGS_KEY] || {};
-    settings = { ...DEFAULT_SETTINGS, ...saved };
-    settings.characterOverrides = saved.characterOverrides && typeof saved.characterOverrides === "object" ? saved.characterOverrides : {};
-    if (!THEMES.includes(settings.theme)) settings.theme = DEFAULT_SETTINGS.theme;
-    if (!LAYOUTS.includes(settings.layout)) settings.layout = DEFAULT_SETTINGS.layout;
-    settings.historyLimit = Math.max(20, Math.min(500, Number.parseInt(settings.historyLimit, 10) || DEFAULT_SETTINGS.historyLimit));
+    settings = sanitizeSettings(saved, DEFAULT_SETTINGS);
     allSettings[SETTINGS_KEY] = settings;
     context.saveSettingsDebounced?.();
 }
@@ -61,28 +57,7 @@ async function importSettingsBackup(file, root) {
     if (backup?.format !== "dynamic-status-hud-settings" || backup?.version !== 1 || !backup.settings || typeof backup.settings !== "object") {
         throw new Error("备份文件格式不受支持");
     }
-    const imported = backup.settings;
-    const next = { ...DEFAULT_SETTINGS };
-    for (const key of Object.keys(DEFAULT_SETTINGS)) {
-        if (key === "characterOverrides") continue;
-        if (typeof imported[key] === typeof DEFAULT_SETTINGS[key]) next[key] = imported[key];
-    }
-    if (!THEMES.includes(next.theme)) next.theme = DEFAULT_SETTINGS.theme;
-    if (!LAYOUTS.includes(next.layout)) next.layout = DEFAULT_SETTINGS.layout;
-    next.historyLimit = Math.max(20, Math.min(500, Number.parseInt(next.historyLimit, 10) || DEFAULT_SETTINGS.historyLimit));
-    const sourceOverrides = imported.characterOverrides;
-    if (sourceOverrides && typeof sourceOverrides === "object" && !Array.isArray(sourceOverrides)) {
-        next.characterOverrides = {};
-        for (const [id, value] of Object.entries(sourceOverrides)) {
-            if (!value || typeof value !== "object" || Array.isArray(value)) continue;
-            next.characterOverrides[id] = {
-                hidden: Boolean(value.hidden), displayName: typeof value.displayName === "string" ? value.displayName.slice(0, 80) : "",
-                hiddenFields: Array.isArray(value.hiddenFields) ? value.hiddenFields.filter(v => typeof v === "string").slice(0, 200) : [],
-                fieldOrder: Array.isArray(value.fieldOrder) ? value.fieldOrder.filter(v => typeof v === "string").slice(0, 200) : [],
-                accentColor: /^#[0-9a-f]{6}$/i.test(value.accentColor || "") ? value.accentColor : "",
-            };
-        }
-    }
+    const next = sanitizeSettings(backup.settings, DEFAULT_SETTINGS);
     settings = next;
     const context = getContext();
     context.extensionSettings ??= {};
@@ -340,7 +315,10 @@ function renderForMessage(messageId, characters, changes = null) {
     return Boolean(panel);
 }
 function scheduleRender(messageId, characters, changes = null) {
-    for (const delay of RENDER_RETRY_DELAYS) window.setTimeout(() => renderForMessage(messageId, characters, changes), delay);
+    // Only schedule work for message nodes currently present in the DOM.
+    // Unloaded history is rendered when the host emits MORE_MESSAGES_LOADED.
+    if (!getMessageElement(messageId)) return;
+    window.setTimeout(() => renderForMessage(messageId, characters, changes), 0);
 }
 function rebuildFromChat() {
     const context = getContext();

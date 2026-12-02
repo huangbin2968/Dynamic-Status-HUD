@@ -1,5 +1,6 @@
-const STATUS_BLOCK_RE = /<status(?:\s[^>]*)?>([\s\S]*?)<\/status>/gi;
-const CHARACTER_BLOCK_RE = /<character(?:\s+([^>]*))?>([\s\S]*?)<\/character>/gi;
+const LIMITS = Object.freeze({ message: 100000, characters: 30, fields: 80, label: 80, value: 2000, id: 80 });
+const STATUS_BLOCK_SOURCE = "<status(?:\\s[^>]*)?>([\\s\\S]*?)<\\/status>";
+const CHARACTER_BLOCK_SOURCE = "<character(?:\\s+([^>]*))?>([\\s\\S]*?)<\\/character>";
 const FIELD_RE = /^\s*[|｜]?\s*([^：:\n|｜]+?)\s*[：:]\s*(.*?)\s*$/;
 const DELETE_FIELD_LABELS = new Set(["删除字段", "移除字段", "清除字段"]);
 const CATEGORY_RULES = [
@@ -21,9 +22,13 @@ function categorizeField(label) {
 }
 function parseFields(source) {
     const fields = [];
-    for (const line of source.split(/\r?\n/)) {
+    for (const line of source.split(/\r?\n/).slice(0, LIMITS.fields * 2)) {
         const match = line.match(FIELD_RE);
-        if (match && match[1].trim()) fields.push({ label: match[1].trim(), value: match[2].trim() });
+        if (!match || !match[1].trim()) continue;
+        const label = match[1].trim().slice(0, LIMITS.label);
+        const value = match[2].trim().slice(0, LIMITS.value);
+        if (label && value) fields.push({ label, value });
+        if (fields.length >= LIMITS.fields) break;
     }
     return fields;
 }
@@ -69,17 +74,19 @@ function attachComment(character) {
     return character;
 }
 export function parseStatusPayload(message) {
-    if (typeof message !== "string") return [];
+    if (typeof message !== "string" || message.length > LIMITS.message) return [];
     const results = [];
+    const statusRegex = new RegExp(STATUS_BLOCK_SOURCE, "gi");
     let statusMatch;
-    while ((statusMatch = STATUS_BLOCK_RE.exec(message)) !== null) {
+    while ((statusMatch = statusRegex.exec(message)) !== null && results.length < LIMITS.characters) {
         const body = statusMatch[1];
-        CHARACTER_BLOCK_RE.lastIndex = 0;
+        const characterRegex = new RegExp(CHARACTER_BLOCK_SOURCE, "gi");
         let characterMatch;
         let foundCharacterBlocks = false;
-        while ((characterMatch = CHARACTER_BLOCK_RE.exec(body)) !== null) {
+        while ((characterMatch = characterRegex.exec(body)) !== null && results.length < LIMITS.characters) {
             foundCharacterBlocks = true;
-            const character = attachComment(toCharacter(parseFields(characterMatch[2]), decodeAttribute(characterMatch[1], "id")));
+            const rawId = decodeAttribute(characterMatch[1], "id").slice(0, LIMITS.id);
+            const character = attachComment(toCharacter(parseFields(characterMatch[2]), rawId));
             if (character.name !== "未命名角色") results.push(character);
         }
         if (!foundCharacterBlocks) {
@@ -87,7 +94,6 @@ export function parseStatusPayload(message) {
             if (character.name !== "未命名角色") results.push(character);
         }
     }
-    STATUS_BLOCK_RE.lastIndex = 0;
     return results;
 }
 export function mergeCharacterStates(previous, incoming) {
