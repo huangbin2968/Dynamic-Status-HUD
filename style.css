@@ -78,3 +78,7 @@
 .dsh-history-filter { margin:.25rem 0 .5rem; }
 .dsh-history-filter select { min-width:0; width:100%; }
 @media(max-width:520px) { .dsh-card__detail-row { grid-template-columns:1fr; gap:.15rem; } }
+
+.dsh-backup-tools { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:.65rem 0 .25rem; }
+.dsh-backup-tools button,.dsh-backup-import { border:1px solid var(--SmartThemeBorderColor,rgba(150,150,150,.3)); border-radius:8px; padding:.4rem .7rem; cursor:pointer; }
+.dsh-backup-import input { display:block; max-width:100%; margin-top:.3rem; font-size:.8em; }

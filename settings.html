@@ -17,6 +17,8 @@
     <option value="vertical">纵向列表</option><option value="grid">自适应网格</option><option value="horizontal">横向滑动</option>
    </select></div>
    <div class="dsh-settings__field"><label for="dsh-history-limit">状态历史保留条数</label><input id="dsh-history-limit" type="number" min="20" max="500" step="10" data-dsh-setting="historyLimit"></div>
+   <div class="dsh-backup-tools"><button id="dsh-export-settings" type="button">导出设置备份</button><label class="dsh-backup-import">导入设置备份<input id="dsh-import-settings" type="file" accept="application/json,.json"></label></div>
+   <p class="dsh-settings__hint">备份包含插件设置和角色卡片自定义项，不包含聊天正文；导入后状态历史会从当前聊天重新生成。</p>
    <hr>
    <div id="dsh-history-timeline" class="dsh-history-timeline"></div>
    <hr>

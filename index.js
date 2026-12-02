@@ -41,6 +41,61 @@ function saveSettings() {
     getContext().saveSettingsDebounced?.();
     queueRebuild();
 }
+function downloadJson(filename, data) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = filename; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function exportSettingsBackup() {
+    const backup = {
+        format: "dynamic-status-hud-settings", version: 1,
+        exportedAt: new Date().toISOString(), settings: JSON.parse(JSON.stringify(settings)),
+    };
+    downloadJson("dynamic-status-hud-settings-backup.json", backup);
+}
+async function importSettingsBackup(file, root) {
+    if (!file || file.size > 1024 * 1024) throw new Error("文件为空或超过 1 MB");
+    const backup = JSON.parse(await file.text());
+    if (backup?.format !== "dynamic-status-hud-settings" || backup?.version !== 1 || !backup.settings || typeof backup.settings !== "object") {
+        throw new Error("备份文件格式不受支持");
+    }
+    const imported = backup.settings;
+    const next = { ...DEFAULT_SETTINGS };
+    for (const key of Object.keys(DEFAULT_SETTINGS)) {
+        if (key === "characterOverrides") continue;
+        if (typeof imported[key] === typeof DEFAULT_SETTINGS[key]) next[key] = imported[key];
+    }
+    if (!THEMES.includes(next.theme)) next.theme = DEFAULT_SETTINGS.theme;
+    if (!LAYOUTS.includes(next.layout)) next.layout = DEFAULT_SETTINGS.layout;
+    next.historyLimit = Math.max(20, Math.min(500, Number.parseInt(next.historyLimit, 10) || DEFAULT_SETTINGS.historyLimit));
+    const sourceOverrides = imported.characterOverrides;
+    if (sourceOverrides && typeof sourceOverrides === "object" && !Array.isArray(sourceOverrides)) {
+        next.characterOverrides = {};
+        for (const [id, value] of Object.entries(sourceOverrides)) {
+            if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+            next.characterOverrides[id] = {
+                hidden: Boolean(value.hidden), displayName: typeof value.displayName === "string" ? value.displayName.slice(0, 80) : "",
+                hiddenFields: Array.isArray(value.hiddenFields) ? value.hiddenFields.filter(v => typeof v === "string").slice(0, 200) : [],
+                fieldOrder: Array.isArray(value.fieldOrder) ? value.fieldOrder.filter(v => typeof v === "string").slice(0, 200) : [],
+                accentColor: /^#[0-9a-f]{6}$/i.test(value.accentColor || "") ? value.accentColor : "",
+            };
+        }
+    }
+    settings = next;
+    const context = getContext();
+    context.extensionSettings ??= {};
+    context.extensionSettings[SETTINGS_KEY] = settings;
+    context.saveSettingsDebounced?.();
+    root.querySelectorAll("[data-dsh-setting]").forEach(input => {
+        const key = input.dataset.dshSetting;
+        if (!(key in settings)) return;
+        if (input.type === "checkbox") input.checked = Boolean(settings[key]);
+        else input.value = String(settings[key]);
+    });
+    renderCharacterManager(root); renderHistoryTimeline(root); queueRebuild();
+}
 async function initSettingsUI() {
     const context = getContext();
     if (typeof context.renderExtensionTemplateAsync !== "function") return;
@@ -68,6 +123,16 @@ async function initSettingsUI() {
                 const colorInput = root.querySelector('[data-dsh-setting="accentColor"]');
                 if (colorInput) colorInput.disabled = settings.theme !== "custom";
             }
+        });
+        const exportButton = root.querySelector("#dsh-export-settings");
+        exportButton?.addEventListener("click", exportSettingsBackup);
+        const importInput = root.querySelector("#dsh-import-settings");
+        importInput?.addEventListener("change", async () => {
+            const file = importInput.files?.[0];
+            if (!file) return;
+            try { await importSettingsBackup(file, root); window.alert("设置备份已导入。状态历史会根据当前聊天重新生成。"); }
+            catch (error) { window.alert("导入失败：" + (error?.message || "文件无效")); }
+            finally { importInput.value = ""; }
         });
         renderCharacterManager(root);
         renderHistoryTimeline(root);
