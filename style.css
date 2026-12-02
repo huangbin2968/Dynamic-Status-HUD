@@ -39,3 +39,13 @@
  .dsh-card { padding:.75rem; } .dsh-item { grid-template-columns:1fr; gap:.2rem; }
  .dsh-layout-grid .dsh-panel__cards { grid-template-columns:1fr; }
 }
+
+.dsh-card { --dsh-card-accent: var(--dsh-accent); }
+.dsh-card__name { color: var(--dsh-card-accent); }
+.dsh-settings__subheading { margin:.75rem 0 .35rem; font-weight:700; color:var(--SmartThemeEmColor,var(--dsh-accent)); }
+.dsh-character-setting { margin:.6rem 0; padding:.7rem; border:1px solid var(--SmartThemeBorderColor,rgba(150,150,150,.25)); border-radius:10px; }
+.dsh-character-setting h4 { margin:0 0 .45rem; }
+.dsh-field-toggle { padding:.2rem 0; }
+.dsh-order-row { display:flex; align-items:center; gap:.4rem; padding:.2rem 0; }
+.dsh-order-row span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.dsh-order-row button { padding:.2rem .55rem; }

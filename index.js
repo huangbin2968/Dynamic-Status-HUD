@@ -11,6 +11,7 @@ const SETTINGS_KEY = "dynamic_status_hud";
 const DEFAULT_SETTINGS = Object.freeze({
     enabled: true, hideSource: true, showHeader: true, compact: false, debug: false,
     theme: "gold", layout: "vertical", accentColor: "#c9a45c", showComments: true,
+    characterOverrides: {},
 });
 const THEMES = ["gold", "sakura", "ocean", "violet", "emerald", "custom"];
 const LAYOUTS = ["vertical", "grid", "horizontal"];
@@ -23,9 +24,11 @@ let settings = { ...DEFAULT_SETTINGS };
 
 function loadSettings() {
     const context = getContext();
-    const allSettings = context.extensionSettings || {};
+    context.extensionSettings ??= {};
+    const allSettings = context.extensionSettings;
     const saved = allSettings[SETTINGS_KEY] || {};
     settings = { ...DEFAULT_SETTINGS, ...saved };
+    settings.characterOverrides = saved.characterOverrides && typeof saved.characterOverrides === "object" ? saved.characterOverrides : {};
     if (!THEMES.includes(settings.theme)) settings.theme = DEFAULT_SETTINGS.theme;
     if (!LAYOUTS.includes(settings.layout)) settings.layout = DEFAULT_SETTINGS.layout;
     allSettings[SETTINGS_KEY] = settings;
@@ -64,8 +67,107 @@ async function initSettingsUI() {
                 if (colorInput) colorInput.disabled = settings.theme !== "custom";
             }
         });
+        renderCharacterManager(root);
     } catch (error) {
         console.error("[" + EXTENSION_ID + "] Failed to initialize settings UI:", error);
+    }
+}
+function getCharactersInChat() {
+    const chat = getContext().chat;
+    if (!Array.isArray(chat)) return [];
+    let characters = [];
+    for (const message of chat) {
+        if (!message || message.is_user || message.is_system || typeof message.mes !== "string") continue;
+        characters = mergeCharacterStates(characters, parseStatusPayload(message.mes));
+    }
+    return characters;
+}
+function ensureCharacterOverride(id) {
+    settings.characterOverrides ??= {};
+    settings.characterOverrides[id] ??= { hidden: false, displayName: "", hiddenFields: [], fieldOrder: [], accentColor: "" };
+    const value = settings.characterOverrides[id];
+    value.hiddenFields = Array.isArray(value.hiddenFields) ? value.hiddenFields : [];
+    value.fieldOrder = Array.isArray(value.fieldOrder) ? value.fieldOrder : [];
+    return value;
+}
+function saveCharacterOverrides() {
+    const context = getContext();
+    context.extensionSettings ??= {};
+    context.extensionSettings[SETTINGS_KEY] = settings;
+    context.saveSettingsDebounced?.();
+    queueRebuild();
+}
+function renderCharacterManager(root) {
+    const host = root.querySelector("#dsh-character-manager");
+    if (!host) return;
+    host.replaceChildren();
+    const characters = getCharactersInChat();
+    if (!characters.length) {
+        const empty = document.createElement("p");
+        empty.className = "dsh-settings__hint";
+        empty.textContent = "当前聊天还没有可管理的角色。AI 输出状态栏后，这里会自动列出角色。";
+        host.append(empty);
+        return;
+    }
+    for (const character of characters) {
+        const override = ensureCharacterOverride(character.id);
+        const section = document.createElement("section");
+        section.className = "dsh-character-setting";
+        const heading = document.createElement("h4");
+        heading.textContent = character.name || character.id;
+        section.append(heading);
+        const hiddenLabel = document.createElement("label");
+        hiddenLabel.className = "dsh-settings__row";
+        const hidden = document.createElement("input");
+        hidden.type = "checkbox"; hidden.checked = Boolean(override.hidden);
+        hidden.addEventListener("change", () => { override.hidden = hidden.checked; saveCharacterOverrides(); });
+        hiddenLabel.append(hidden, document.createTextNode("隐藏此角色卡片"));
+        section.append(hiddenLabel);
+        const nameWrap = document.createElement("label"); nameWrap.className = "dsh-settings__field";
+        const nameCaption = document.createElement("span"); nameCaption.textContent = "卡片显示名称";
+        const nameInput = document.createElement("input"); nameInput.type = "text"; nameInput.maxLength = 80;
+        nameInput.placeholder = character.name || "留空使用原名"; nameInput.value = override.displayName || "";
+        nameInput.addEventListener("change", () => { override.displayName = nameInput.value.trim(); saveCharacterOverrides(); });
+        nameWrap.append(nameCaption, nameInput); section.append(nameWrap);
+        const colorWrap = document.createElement("label"); colorWrap.className = "dsh-settings__field";
+        const colorCaption = document.createElement("span"); colorCaption.textContent = "卡片强调色";
+        const colorInput = document.createElement("input"); colorInput.type = "color";
+        colorInput.value = /^#[0-9a-f]{6}$/i.test(override.accentColor) ? override.accentColor : "#c9a45c";
+        colorInput.addEventListener("change", () => { override.accentColor = colorInput.value; saveCharacterOverrides(); });
+        colorWrap.append(colorCaption, colorInput); section.append(colorWrap);
+        const fieldsTitle = document.createElement("div"); fieldsTitle.className = "dsh-settings__subheading";
+        fieldsTitle.textContent = "显示字段（取消勾选即隐藏）"; section.append(fieldsTitle);
+        for (const item of character.items || []) {
+            const fieldLabel = document.createElement("label"); fieldLabel.className = "dsh-settings__row dsh-field-toggle";
+            const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.checked = !override.hiddenFields.includes(item.label);
+            checkbox.addEventListener("change", () => {
+                override.hiddenFields = checkbox.checked ? override.hiddenFields.filter(label => label !== item.label) : [...new Set([...override.hiddenFields, item.label])];
+                saveCharacterOverrides();
+            });
+            fieldLabel.append(checkbox, document.createTextNode(item.label)); section.append(fieldLabel);
+        }
+        const orderTitle = document.createElement("div"); orderTitle.className = "dsh-settings__subheading";
+        orderTitle.textContent = "字段顺序（使用上移/下移调整）"; section.append(orderTitle);
+        const ordered = [...(character.items || [])].sort((a,b) => {
+            const ai=override.fieldOrder.indexOf(a.label), bi=override.fieldOrder.indexOf(b.label);
+            return (ai<0?9999:ai)-(bi<0?9999:bi);
+        });
+        ordered.forEach((item, position) => {
+            const line=document.createElement("div"); line.className="dsh-order-row";
+            const label=document.createElement("span"); label.textContent=item.label; line.append(label);
+            for (const direction of ["up","down"]) {
+                const button=document.createElement("button"); button.type="button"; button.textContent=direction==="up"?"上移":"下移";
+                button.disabled=direction==="up"?position===0:position===ordered.length-1;
+                button.addEventListener("click",()=>{
+                    const current=ordered.map(entry=>entry.label), target=direction==="up"?position-1:position+1;
+                    [current[position],current[target]]=[current[target],current[position]]; override.fieldOrder=current;
+                    saveCharacterOverrides(); renderCharacterManager(root);
+                });
+                line.append(button);
+            }
+            section.append(line);
+        });
+        host.append(section);
     }
 }
 function getMessageElement(messageId) {

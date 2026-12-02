@@ -19,11 +19,19 @@ export function renderStatusPanel(characters, settings = {}) {
     const cards = document.createElement("div");
     cards.className = "dsh-panel__cards";
     for (const character of characters) {
+        const override = settings.characterOverrides?.[character.id] || {};
+        if (override.hidden) continue;
         const card = document.createElement("article");
         card.className = "dsh-card";
         card.dataset.characterId = String(character.id || "");
-        card.append(textElement("h3", "dsh-card__name", character.name || "未命名角色"));
-        for (const item of (Array.isArray(character.items) ? character.items : [])) {
+        if (/^#[0-9a-f]{6}$/i.test(override.accentColor || "")) card.style.setProperty("--dsh-card-accent", override.accentColor);
+        card.append(textElement("h3", "dsh-card__name", override.displayName || character.name || "未命名角色"));
+        const hiddenFields = new Set(Array.isArray(override.hiddenFields) ? override.hiddenFields : []);
+        const order = Array.isArray(override.fieldOrder) ? override.fieldOrder : [];
+        const visibleItems = (Array.isArray(character.items) ? character.items : []).filter(item => !hiddenFields.has(item.label)).sort((a,b) => {
+            const ai=order.indexOf(a.label), bi=order.indexOf(b.label); return (ai<0?9999:ai)-(bi<0?9999:bi);
+        });
+        for (const item of visibleItems) {
             const row = document.createElement("div");
             row.className = "dsh-item";
             row.append(textElement("span", "dsh-item__label", item.label));

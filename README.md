@@ -2,7 +2,7 @@
 
 A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 
-## MVP foundation (0.1.4)
+## MVP foundation (0.1.5)
 
 - Regex status extraction, dynamic item parsing, and conservative multi-character state merging.
 - Chat-scoped persistence and transcript-based reconstruction after message lifecycle events.
@@ -10,6 +10,7 @@ A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 - Persistent settings: enable/disable, source visibility, header, compact mode, debug mode, and observer comments.
 - Theme presets: gold, sakura, ocean, violet, emerald, plus custom accent color.
 - Card layouts: vertical list, responsive grid, and horizontal scrolling.
+- Per-character controls: hide/show cards, display-name aliases, individual accent colors, field visibility, and manual field ordering.
 
 ## Development install
 
@@ -28,7 +29,7 @@ See [prompt-template.md](./prompt-template.md). Use one `<character id="stable-i
 - Runtime verification against the exact TauriTavern 2.5.1 build is still required.
 - Status payload hiding is DOM-only and best-effort; host Markdown behavior may require an adapter.
 - Field deletion / explicit end-of-state semantics are not implemented; omitted fields continue to inherit.
-- Per-character manual field ordering/visibility, theme import/export, and history browser remain planned.
+- Theme import/export and history browser remain planned.
 - Prompt insertion into an existing preset is manual.
 
 ## Development
