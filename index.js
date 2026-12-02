@@ -8,17 +8,51 @@ const EXTENSION_ID = "dynamic-status-hud";
 const STATE_KEY = "dsh_state_v1";
 const HISTORY_KEY = "dsh_history_v1";
 const RENDER_RETRY_DELAYS = [0, 100, 300, 800];
+const STATUS_OPEN_RE = /<status(?:\\s[^>]*)?>/i;
+const STATUS_CLOSE_RE = /<\\/status\\s*>/i;
 let initialized = false;
 let rebuildQueued = false;
 
-function readChatState() {
-    return loadState(getLocalVariable(STATE_KEY));
-}
-
 function getMessageElement(messageId) {
     const id = String(messageId);
-    if (!/^\d+$/.test(id)) return null;
+    if (!/^\\d+$/.test(id)) return null;
     return document.querySelector('.mes[mesid="' + id + '"] .mes_text');
+}
+
+/**
+ * Hide the status payload in the rendered message only.
+ * The source message object and transcript are deliberately left untouched,
+ * so edits, swipes and history reconstruction can still parse the original data.
+ */
+function hideStatusSource(target) {
+    if (!target) return;
+
+    // If the host preserves the payload as an HTML/custom element, hide it directly.
+    target.querySelectorAll("status").forEach(element => {
+        element.hidden = true;
+        element.dataset.dshStatusSource = "true";
+    });
+
+    // Markdown renderers may display the tags as text inside paragraph-like blocks.
+    // Hide only the rendered blocks spanning the opening and closing markers.
+    let insideStatus = false;
+    const children = Array.from(target.children);
+    for (const child of children) {
+        if (child.classList.contains("dsh-panel")) continue;
+        const content = child.textContent || "";
+
+        if (!insideStatus && STATUS_OPEN_RE.test(content)) {
+            insideStatus = true;
+        }
+
+        if (insideStatus) {
+            child.hidden = true;
+            child.dataset.dshStatusSource = "true";
+            if (STATUS_CLOSE_RE.test(content)) {
+                insideStatus = false;
+            }
+        }
+    }
 }
 
 function clearRenderedPanels() {
@@ -30,6 +64,8 @@ function renderForMessage(messageId, characters) {
     if (!target) return false;
 
     target.querySelectorAll(":scope > .dsh-panel").forEach(element => element.remove());
+    hideStatusSource(target);
+
     const panel = renderStatusPanel(characters);
     if (panel) target.append(panel);
     return Boolean(panel);

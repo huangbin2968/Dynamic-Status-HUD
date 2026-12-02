@@ -45,6 +45,13 @@
     opacity: .88;
     font-size: .88em;
 }
+
+/* Fallback for hosts that preserve <status> as an unknown/custom HTML element. */
+.mes_text status,
+.mes_text [data-dsh-status-source="true"] {
+    display: none !important;
+}
+
 @media (max-width: 520px) {
     .dsh-card { padding: .75rem; }
     .dsh-item { grid-template-columns: 1fr; gap: .2rem; }
