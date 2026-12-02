@@ -2,7 +2,7 @@
 
 A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 
-## MVP foundation (0.4.2)
+## MVP foundation (0.4.3)
 
 - Multi-character status extraction, dynamic fields, conservative delta merging, and stable character IDs.
 - Bounded parsing: oversized messages, excessive character blocks, fields, labels, values, and IDs are rejected or truncated safely.
