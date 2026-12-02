@@ -51,11 +51,11 @@ export function renderStatusPanel(characters, settings = {}, changeSet = null) {
         }
         if (change?.presenceChanged) card.append(textElement("div", "dsh-card__presence-change",
             "角色状态：" + presenceLabel(change.previousPresence) + " → " + presenceLabel(change.currentPresence)));
-        if (change && (change.addedFields.length || change.updatedFields.length || change.removedFields.length)) {
+        if (change && ((change.addedFields || []).length || (change.updatedFields || []).length || (change.removedFields || []).length)) {
             const parts = [];
-            if (change.addedFields.length) parts.push("新增 " + change.addedFields.length);
-            if (change.updatedFields.length) parts.push("更新 " + change.updatedFields.length);
-            if (change.removedFields.length) parts.push("移除 " + change.removedFields.length);
+            if ((change.addedFields || []).length) parts.push("新增 " + change.addedFields.length);
+            if ((change.updatedFields || []).length) parts.push("更新 " + change.updatedFields.length);
+            if ((change.removedFields || []).length) parts.push("移除 " + change.removedFields.length);
             if (change.nameChanged) parts.push("名称变化");
             card.append(textElement("div", "dsh-card__change", parts.join(" · ")));
         }
@@ -66,7 +66,8 @@ export function renderStatusPanel(characters, settings = {}, changeSet = null) {
             const ai=order.indexOf(a.label), bi=order.indexOf(b.label); return (ai<0?9999:ai)-(bi<0?9999:bi);
         });
         for (const item of visibleItems) {
-            const fieldChange = change?.fieldChanges.find(entry => entry.label === item.label);
+            const fieldChanges = Array.isArray(change?.fieldChanges) ? change.fieldChanges : [];
+            const fieldChange = fieldChanges.find(entry => entry.label === item.label);
             const row = document.createElement("div");
             row.className = "dsh-item dsh-item--" + (item.category || "other") + (fieldChange ? " dsh-item--" + fieldChange.type : "");
             row.dataset.category = item.category || "other";
