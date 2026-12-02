@@ -25,17 +25,27 @@ export function renderStatusPanel(characters, settings = {}, changeSet = null) {
         if (changeSet.presenceChanges) parts.push("角色状态变化 " + changeSet.presenceChanges);
         root.append(textElement("div", "dsh-change-summary", parts.join(" · ")));
     }
+    const visibleCharacters = characters.filter(character => !settings.characterOverrides?.[character.id]?.hidden);
+    if (!visibleCharacters.length) return null;
+    const overview = textElement("div", "dsh-panel__overview", "当前追踪 " + visibleCharacters.length + " 位角色");
+    root.append(overview);
     const cards = document.createElement("div");
     cards.className = "dsh-panel__cards";
-    for (const character of characters) {
+    for (const character of visibleCharacters) {
         const override = settings.characterOverrides?.[character.id] || {};
         if (override.hidden) continue;
         const change = changesById.get(character.id);
         const card = document.createElement("article");
         card.className = "dsh-card" + (change?.isNew ? " dsh-card--new" : "");
         card.dataset.characterId = String(character.id || "");
+        card.dataset.presence = character.presence || "active";
+        card.setAttribute("aria-label", (override.displayName || character.name || "未命名角色") + "的状态卡片");
         if (/^#[0-9a-f]{6}$/i.test(override.accentColor || "")) card.style.setProperty("--dsh-card-accent", override.accentColor);
-        card.append(textElement("h3", "dsh-card__name", override.displayName || character.name || "未命名角色"));
+        const cardTop = document.createElement("div");
+        cardTop.className = "dsh-card__top";
+        cardTop.append(textElement("h3", "dsh-card__name", override.displayName || character.name || "未命名角色"));
+        cardTop.append(textElement("span", "dsh-card__status", presenceLabel(character.presence || "active")));
+        card.append(cardTop);
         if (character.presence === "away" || character.presence === "exited") {
             card.classList.add(character.presence === "exited" ? "dsh-card--exited" : "dsh-card--away");
             card.append(textElement("span", "dsh-presence-badge", presenceLabel(character.presence)));
@@ -61,6 +71,7 @@ export function renderStatusPanel(characters, settings = {}, changeSet = null) {
             const row = document.createElement("div");
             row.className = "dsh-item dsh-item--" + (item.category || "other") + (fieldChange ? " dsh-item--" + fieldChange.type : "");
             row.dataset.category = item.category || "other";
+            row.setAttribute("aria-label", item.label + "：" + item.value);
             row.append(textElement("span", "dsh-item__label", item.label));
             row.append(textElement("span", "dsh-item__value", item.value));
             card.append(row);

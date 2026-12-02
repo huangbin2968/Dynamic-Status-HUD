@@ -2,7 +2,7 @@
 
 A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 
-## MVP foundation (0.3.0)
+## MVP foundation (0.4.0)
 
 - Multi-character status extraction, dynamic fields, conservative delta merging, and stable character IDs.
 - Bounded parsing: oversized messages, excessive character blocks, fields, labels, values, and IDs are rejected or truncated safely.
@@ -10,6 +10,8 @@ A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 - Strict settings normalization for persisted preferences and imported backups, including enum, boolean, color, history-limit, and per-character override validation.
 - Chat-scoped persistence and transcript reconstruction after message lifecycle events.
 - Rendering work is limited to message nodes currently present in the DOM; unloaded history is handled when the host loads more messages.
+- Refined responsive status cards with per-character status indicators, visual hierarchy, focus states, reduced-motion support, and compact mobile settings.
+- Collapsible history and per-character settings sections reduce settings-page scrolling.
 - Safe DOM card rendering, themes, layouts, per-character customization, status history, and JSON backup/restore.
 - AI output contract: see [prompt-template.md](./prompt-template.md).
 
