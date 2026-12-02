@@ -2,42 +2,68 @@
 
 A modular, multi-character dynamic status HUD extension for TauriTavern / SillyTavern.
 
-> Project status: early development (M0 — foundation)
+> Project status: 0.1.0-alpha — first installable front-end prototype. Android real-device verification is still pending.
 
-## Goals
+## Current alpha features
 
-- Render a persistent, expandable status panel for multiple fictional characters.
-- Parse structured `<status>` payloads from assistant messages without treating arbitrary HTML as trusted input.
-- Preserve character state between turns and apply conservative, story-aware updates.
-- Provide a black-and-gold fantasy interface with responsive layouts.
-- Support both AI-authored state updates and user editing.
-- Keep full history, per-character expansion preferences, and recoverable backups.
-- Ship Stable, Beta, and Alpha channels with backup-before-update and rollback safeguards.
+- Expandable floating status panel with a black-and-gold fantasy theme.
+- Multi-character cards: identity, thought, appearance, emotion, action, location, relationship, and custom fields.
+- Mobile responsive layout with Android safe-area padding.
+- Enable/disable and collapse preferences.
+- State is read from the latest valid DSB_STATE marker in chat message HTML. Because state travels with assistant messages, chat rollback can restore the earlier state.
+- UI preferences only are stored in localStorage; story state is not stored globally.
 
-## Compatibility target
+## Compatibility
 
-- TauriTavern 2.4.x
-- SillyTavern 1.19.1 baseline
+- Target: TauriTavern front-end extension runtime and SillyTavern-compatible manifest.
+- No Node.js backend, filesystem permissions, private Tauri APIs, or external dependencies.
+- TauriTavern officially supports front-end extensions and its manifest-based extension loading mechanism.
+- This alpha has not yet been tested on the owner's exact Android build.
 
-Compatibility will be verified against real host builds before a stable release.
+## Install via Git URL
 
-## Development
+1. Open TauriTavern extension management.
+2. Choose Git URL installation.
+3. Paste this repository URL: https://github.com/huangbin2968/Dynamic-Status-HUD
+4. Install and enable the extension.
+5. Add the rules from PROMPT_TEMPLATE.md to the character card prompt or Author's Note.
+6. Ask the model to emit a DSB_STATE HTML comment at the end of each reply.
 
-- `main`: stable integration line
-- `dev`: active development
-- Release channels: Stable / Beta / Alpha
+## State marker format
 
-## Installation
+The model should output a valid JSON payload in an HTML comment:
 
-The extension is not ready for installation yet. Installation instructions will be added after the first runnable milestone.
+<!-- DSB_STATE: {"updated_at":"Night 3","characters":[{"name":"Aerin","identity":"Innkeeper","thought":"Worried about the storm","appearance":"Blue apron","emotion":"Concerned","action":"Wiping the counter","location":"Inn hall","relationship":"Cautious toward the traveler","commentary":"She keeps glancing at the window.","extra":[{"label":"Inventory","value":"Brass key","icon":"🗝️"}]}]} -->
 
-## Safety and data handling
+The characters field must be an array. Fields other than characters are optional. The renderer escapes all displayed values as text and does not execute embedded markup.
 
-- Character profiles are fictional role-play data.
-- Adult-oriented features must require clearly adult fictional characters; ambiguous or underage characters are never sexualized.
-- Parsed content is treated as untrusted text. The renderer must escape text and avoid executing embedded scripts or event handlers.
-- Backups and history remain under the user's control.
+## Known limitations
+
+- This is an alpha prototype, not a stable release.
+- Parsing depends on the model emitting valid JSON comments and the host preserving the marker in rendered message HTML.
+- The current parser reads rendered chat DOM. If TauriTavern changes message sanitization or rendering, the parser may need adaptation.
+- If no valid marker is present, the panel shows an empty state.
+- Real-device Android verification and chat rollback regression tests are still required.
+
+## Project roadmap
+
+- [x] Initial front-end runtime and manifest
+- [x] Responsive fantasy status panel
+- [x] Multi-character state rendering
+- [x] Chat-history-based state recovery model
+- [ ] Verify marker preservation in TauriTavern Android WebView
+- [ ] Add robust parser fallback for sanitized message content
+- [ ] Add manual state editor and history view
+- [ ] Add automated tests for rollback, group chat, and swipe regeneration
+
+## Files
+
+- manifest.json — extension manifest
+- index.js — parser and UI runtime
+- style.css — responsive panel styles
+- PROMPT_TEMPLATE.md — model output rules
+- LICENSE — MIT
 
 ## License
 
-License decision pending. Until a license is added, all rights are reserved by the repository owner.
+MIT
