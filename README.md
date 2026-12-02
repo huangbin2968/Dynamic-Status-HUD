@@ -2,7 +2,7 @@
 
 A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 
-## MVP foundation (0.2.0)
+## MVP foundation (0.2.1)
 
 - Regex status extraction, dynamic item parsing, and conservative multi-character state merging.
 - Chat-scoped persistence and transcript-based reconstruction after message lifecycle events.
@@ -15,7 +15,7 @@ A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 - Explicit field deletion via `删除字段：字段A、字段B` or `字段名：!delete`; stable character IDs support aliases and identity changes.
 - Per-message change tracking: added, updated, and removed fields are summarized and highlighted.
 - Character presence states: `角色状态：暂时离场` keeps a character card as away; `角色状态：永久退场` marks a terminal exit; `角色状态：在场` or `角色状态：复活` restores active presence.
-- Recent change timeline in extension settings, with configurable transcript-derived history retention (20–500 status entries) and per-character filtering.
+- Full status history browser with per-character filtering, keyword search, time-range filtering, field-level old/new values, filtered summaries, and per-character JSON history export. Transcript-derived history retention remains configurable (20–500 status entries).
 - Expandable character-card details show the full field set (including fields hidden from the compact card), field categories, stable ID, and presence state.
 - Export/import validated JSON settings backups, including per-character display overrides; backups intentionally exclude chat content and transcript-derived history is rebuilt from the active chat.
 
@@ -37,7 +37,7 @@ See [prompt-template.md](./prompt-template.md). Use one `<character id="stable-i
 - Status payload hiding is DOM-only and best-effort; host Markdown behavior may require an adapter.
 - Explicit field deletion is supported; omitted fields continue to inherit. Character identity continuity depends on the AI keeping the same stable `id`.
 - The timeline is reconstructed from the current chat transcript; it is not an independent audit log and cannot survive deletion of the source messages.
-- Theme import/export and history browser remain planned.
+
 - Prompt insertion into an existing preset is manual.
 
 ## Development

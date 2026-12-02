@@ -8,17 +8,17 @@ export function createChangeSet(previous = [], current = []) {
         if (!old) {
             const labels = (character.items || []).map(item => item.label);
             added += labels.length || 1;
-            characters.push({ id: character.id, name: character.name, isNew: true, addedFields: labels, updatedFields: [], removedFields: [], fieldChanges: labels.map(label => ({ label, type: "added" })), presenceChanged: false });
+            characters.push({ id: character.id, name: character.name, isNew: true, addedFields: labels, updatedFields: [], removedFields: [], fieldChanges: (character.items || []).map(item => ({ label: item.label, type: "added", currentValue: item.value })), presenceChanged: false });
             continue;
         }
         const oldItems = new Map((old.items || []).map(item => [item.label, item.value]));
         const newItems = new Map((character.items || []).map(item => [item.label, item.value]));
         const addedFields = [], updatedFields = [], removedFields = [], fieldChanges = [];
         for (const [label, value] of newItems) {
-            if (!oldItems.has(label)) { addedFields.push(label); fieldChanges.push({ label, type: "added" }); }
-            else if (oldItems.get(label) !== value) { updatedFields.push(label); fieldChanges.push({ label, type: "updated" }); }
+            if (!oldItems.has(label)) { addedFields.push(label); fieldChanges.push({ label, type: "added", currentValue: value }); }
+            else if (oldItems.get(label) !== value) { updatedFields.push(label); fieldChanges.push({ label, type: "updated", previousValue: oldItems.get(label), currentValue: value }); }
         }
-        for (const label of oldItems.keys()) if (!newItems.has(label)) { removedFields.push(label); fieldChanges.push({ label, type: "removed" }); }
+        for (const label of oldItems.keys()) if (!newItems.has(label)) { removedFields.push(label); fieldChanges.push({ label, type: "removed", previousValue: oldItems.get(label) }); }
         const previousPresence = old.presence || "active";
         const currentPresence = character.presence || "active";
         const presenceChanged = previousPresence !== currentPresence;
