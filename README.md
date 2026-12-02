@@ -2,9 +2,9 @@
 
 A multi-character dynamic status HUD extension for SillyTavern / TauriTavern.
 
-## MVP foundation (0.2.1)
+## MVP foundation (0.2.2)
 
-- Regex status extraction, dynamic item parsing, and conservative multi-character state merging.
+- Regex status extraction, dynamic item parsing, and conservative multi-character state merging.\n- Expanded AI output contract with stable character IDs, smart delta updates, fact-boundary rules, explicit field deletion, presence semantics, multi-character examples, and a pre-output checklist.
 - Chat-scoped persistence and transcript-based reconstruction after message lifecycle events.
 - Safe DOM card rendering and best-effort source payload hiding.
 - Persistent settings: enable/disable, source visibility, header, compact mode, debug mode, and observer comments.
@@ -38,7 +38,7 @@ See [prompt-template.md](./prompt-template.md). Use one `<character id="stable-i
 - Explicit field deletion is supported; omitted fields continue to inherit. Character identity continuity depends on the AI keeping the same stable `id`.
 - The timeline is reconstructed from the current chat transcript; it is not an independent audit log and cannot survive deletion of the source messages.
 
-- Prompt insertion into an existing preset is manual.
+- Prompt insertion into an existing preset remains manual; add the relevant content from `prompt-template.md` to your active system/roleplay prompt.
 
 ## Development
 

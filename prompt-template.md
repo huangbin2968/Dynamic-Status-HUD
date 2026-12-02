@@ -1,44 +1,67 @@
-# Dynamic Status HUD — AI Output Contract (MVP)
+# Dynamic Status HUD — AI Output Contract (0.2.2)
 
-At the end of each assistant reply, append one <status> block. Do not wrap it in Markdown code fences.
+将本模板作为系统提示词或角色扮演提示词的一部分使用。它定义 AI 与 Dynamic Status HUD 之间的输出协议；插件只解析 `<status>` 数据，不会替 AI 推断剧情。
 
-Use one <character id="stable-character-id"> block per character. The id is the permanent identity key: keep it unchanged when the character changes name, uses an alias, disguises themselves, or is addressed by another person. Put the currently used name in the 姓名 field.
+## 1. 输出位置与结构
 
-Example:
+每次 assistant 回复的**正文末尾**追加且只追加一个 `<status>` 块。状态块必须放在完整剧情文本之后，不要放进 Markdown 代码围栏，不要在状态块后继续写剧情说明。
 
+标准结构：
+
+```xml
 <status>
-<character id="alice-main">
-姓名：艾莉丝
-身份：旅行者（当前使用的身份）
-化名：银月
-|想法：期待接下来的对话
-|当前形象：穿着浅色连衣裙，神情放松
-|情绪：好奇
-|当前位置：旅馆二楼
-|当前动作：坐在椅子上
-|关系：与玩家保持友好
-|旁观者短评：看起来她已经逐渐进入谈话节奏
+<character id="permanent-character-id">
+姓名：当前在使用的名字
+|想法：角色当前明确的想法
+|当前形象：当前可观察到的外观
+|情绪：当前情绪
+|当前位置：当前地点
+|当前动作：当前动作
+|关系：与其他角色的关系
+|旁观者短评：简短的场外观察
 </character>
 </status>
+```
 
-## Update rules
+- 一个 `<status>` 中可以包含多个 `<character>`，每个角色只出现一次。
+- 每个角色必须使用独立的 `id` 属性。属性值使用英文小写字母、数字和连字符，例如 `alice-main`。
+- 角色 ID 是永久身份键：角色改名、使用化名、伪装、换身份或被他人用不同称呼时，**绝不能更换 ID**。
+- `姓名` 始终填写当前场景中正在使用的名字。不要把化名或伪装名覆盖到稳定 ID。
+- 只记录当前剧情中已出现、仍然有效或发生变化的角色。不要为了填满卡片而创造角色或事实。
+- 若当前没有需要追踪的角色，可输出空的 `<status></status>`，不要编造内容。
 
-- Create fields dynamically according to the current story; there is no fixed field list.
-- Preserve previous facts when the story gives no reason to change them.
-- Update only facts supported by the current story; do not invent unknown details.
-- Add fields for meaningful new developments.
-- Keep the character id stable even if 姓名 changes.
-- Treat 姓名 as the current display name; 身份、化名、别名 and 伪装身份 are ordinary identity-related fields.
-- Include each currently relevant character separately.
-- Keep the status block concise and after the story text.
-- Treat values as plain text, never as HTML or executable code.
+## 2. 动态字段与智能更新
 
-## Explicit field deletion
+- 字段按剧情动态增删，不要求每个角色都拥有相同字段。
+- 字段使用一行一个的 `字段名：内容` 格式；也可在行首加 `|`。
+- 字段名应简短、稳定且可复用，例如：`姓名`、`身份`、`当前形象`、`当前位置`、`当前动作`、`情绪`、`想法`、`关系`、`持有物品`、`当前目标`。
+- 同一事实尽量沿用原字段名，不要频繁换同义词（例如不要在“当前位置”“所在地点”“当前地点”之间来回切换）。
+- 只更新本轮剧情明确改变或新确认的事实。没有变化的字段可以省略，插件会继承上一状态。
+- 不要每轮机械重写所有字段；优先输出新增、变化、失效的内容，以减少冗余。
+- 角色刚登场时，输出足够识别其身份和当前状态的字段。
+- 新角色出现时，分配稳定 ID；后续必须沿用。不要仅凭相似名字把两个不同角色合并。
+- 角色暂时不在镜头中但仍参与剧情时，保留其状态，不要删除角色。
+- 字段值应简洁明确，避免大段叙事、多个互相矛盾的值或未经剧情证实的猜测。
 
-When a previously stored fact is no longer valid and should not be inherited, use 删除字段. List exact field labels separated by 、. The control line is not displayed as a normal status field.
+## 3. 事实边界与安全格式
 
-Example:
+- 状态只总结已发生的剧情事实、当前可观察状态，以及角色明确表达或可合理确认的想法。
+- 不要把旁白推测、玩家未表达的意图、未发生的事件写成事实。
+- 不要擅自替玩家角色决定思想、情绪、行动或关系变化；除非玩家已明确表达或剧情已明确发生。
+- `想法`只记录该角色自己的想法，不要把其他角色的想法写进来。
+- `当前形象`描述当前可见外观；衣着、伤势、发型等有变化时更新对应内容。
+- `旁观者短评`是简短的场外观察，不得引入新事实，也不得代替角色内心。
+- 所有字段值均为纯文本。不要输出 HTML、脚本、Markdown 表格、嵌套状态块或可执行代码。
+- 字段内容不要包含换行；一个字段占一行。字段名中不要使用冒号。
+- 不要在字段值中使用 `<status>`、`</status>`、`<character>` 或 `</character>` 作为文本。
 
+## 4. 明确删除失效字段
+
+省略字段代表“本轮没有变化”，插件会保留旧值；如果事实已经失效且不应继续继承，必须明确删除。
+
+使用控制字段 `删除字段`，字段名之间用顿号分隔：
+
+```xml
 <status>
 <character id="alice-main">
 姓名：艾莉丝
@@ -46,19 +69,66 @@ Example:
 |当前形象：换上了旅行斗篷
 </character>
 </status>
+```
 
-A single field can also be cleared by setting its value to `!delete`.
+也可以单独清除某个字段：
 
-## Character presence
+```text
+当前任务：!delete
+```
 
-- If a character leaves the current scene but remains part of the story, set `角色状态：暂时离场`.
-- When they return, set `角色状态：在场` or `角色状态：回归`.
-- Do not delete the character or their persistent facts merely because they are absent from the current scene.
-- Use field deletion only for facts that have actually become invalid.
+规则：
+- `删除字段`、`移除字段`、`清除字段` 是控制指令，不会显示为普通卡片字段。
+- 只删除明确失效的字段，不要用删除代替暂时离场。
+- 不要删除 `姓名` 来表示改名；直接写新的当前姓名。
+- 不要删除角色 ID；稳定 ID 不可变。
 
-## Permanent departure
+## 5. 角色出场状态
 
-- Use `角色状态：永久退场` only when the character has permanently left the story, died, or otherwise reached a terminal exit.
-- A permanent exit keeps the character card and past facts visible as an archived/ended character; it does not erase their history.
-- If the story explicitly brings the character back (for example, resurrection), use `角色状态：复活` to restore active presence.
-- Do not use permanent departure for ordinary scene changes or temporary absences.
+使用 `角色状态` 表示角色在故事中的出场状态：
+
+| 值 | 含义 | 处理方式 |
+|---|---|---|
+| `在场` | 当前参与场景 | 正常显示 |
+| `暂时离场` | 离开当前场景，之后可能返回 | 保留卡片与既有资料 |
+| `永久退场` | 明确死亡、永久离开故事或终局退场 | 保留历史，卡片归档显示 |
+| `复活` | 明确复活或重新回归 | 恢复为在场 |
+
+- 普通换场、暂时离开、暂时失联不能标记为永久退场。
+- 只有剧情明确确认死亡或永久离开时才使用 `永久退场`。
+- 角色回归时使用 `在场` 或 `复活`。
+- 出场状态变化不代表角色其他事实自动失效。
+
+## 6. 多角色示例
+
+```xml
+<status>
+<character id="alice-main">
+姓名：艾莉丝
+|当前形象：银色长发，穿着浅色旅行斗篷
+|当前位置：旅馆二楼
+|当前动作：坐在窗边整理地图
+|情绪：放松
+|想法：希望尽快确认下一段路线
+|旁观者短评：她似乎已经做好出发准备
+</character>
+<character id="guard-west">
+姓名：西侧守卫
+|身份：城门守卫
+|当前位置：旅馆一楼入口
+|当前动作：检查来往旅客
+|角色状态：暂时离场
+</character>
+</status>
+```
+
+## 7. 生成前自检
+
+输出前快速确认：
+1. 是否只有一个位于回复末尾的 `<status>` 块？
+2. 每个角色是否有稳定且唯一的 `id`？
+3. 是否只写了有依据的事实？
+4. 是否省略了未变化字段，而不是无意义重复全部状态？
+5. 失效事实是否使用明确删除指令？
+6. 是否正确区分暂时离场与永久退场？
+7. 字段是否一行一个、纯文本、没有嵌套标签？
