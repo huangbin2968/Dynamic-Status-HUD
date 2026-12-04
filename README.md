@@ -26,8 +26,10 @@ A modular, multi-character dynamic status HUD extension for TauriTavern / SillyT
 2. Choose Git URL installation.
 3. Paste this repository URL: https://github.com/huangbin2968/Dynamic-Status-HUD
 4. Install and enable the extension.
-5. Add the rules from PROMPT_TEMPLATE.md to the character card prompt or Author's Note.
-6. Ask the model to emit a DSB_STATE HTML comment at the end of each reply.
+5. Import `Dynamic-Status-Bar-Worldbook.json` from the repository as a World Info / Lorebook file.
+6. Bind that worldbook to each character card you want to use it with. The entry is configured as constant (always active), so it does not depend on keywords.
+7. If your client does not support importing this World Info JSON, copy the rules from PROMPT_TEMPLATE.md into the card prompt or Author's Note instead.
+8. Ask the model to emit a DSB_STATE HTML comment at the end of each reply.
 
 ## State marker format
 
@@ -62,6 +64,7 @@ The characters field must be an array. Fields other than characters are optional
 - index.js — parser and UI runtime
 - style.css — responsive panel styles
 - PROMPT_TEMPLATE.md — model output rules
+- Dynamic-Status-Bar-Worldbook.json — reusable constant worldbook for multiple character cards
 - LICENSE — MIT
 
 ## License
